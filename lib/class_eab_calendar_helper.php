@@ -62,6 +62,7 @@ abstract class PSource_CalendarTable {
 		
 		$ret = '';
 		$ret .= "<table width='100%' {$tbl_id} {$tbl_class}>";
+		$ret .= '<caption class="screen-reader-text">' . esc_html(date_i18n('F Y', $time)) . '</caption>';
 		$ret .= $this->_get_table_meta_row('thead');
 		$ret .= '<tbody>';
 		
@@ -117,7 +118,8 @@ abstract class PSource_CalendarTable {
 				? 'class="' . esc_attr(join(' ', $class_names)) . '"'
 				: ''
 			;
-			$ret .= "<td {$class_attribute}>{$activity}</td>";
+			$full_date = date_i18n('l, F j, Y', strtotime($date));
+			$ret .= '<td ' . $class_attribute . ' aria-label="' . esc_attr($full_date) . '" data-date="' . esc_attr($date) . '">' . $activity . '</td>';
 		}
                 
 		$final_last = $last + 1;
@@ -148,7 +150,7 @@ abstract class PSource_CalendarTable {
 	
 	protected function _get_table_meta_row ($which) {
 		$day_names_array = $this->arrange( $this->get_day_names() );
-		$cells = '<th>' . join('</th><th>', $day_names_array) . '</th>';
+		$cells = '<th scope="col">' . join('</th><th scope="col">', array_map('esc_html', $day_names_array)) . '</th>';
 		return "<{$which}><tr>{$cells}</tr></{$which}>";
 	}
 	
@@ -454,13 +456,12 @@ class Eab_CalendarTable_EventArchiveCalendar extends Eab_CalendarTable {
 
 		if ($this->_data) {
 			$html = '';
-			foreach( $this->_data as $key => $val ) {
-				ksort($val);
-				foreach( $val as $v ) {
+			ksort($this->_data);
+			foreach( $this->_data as $events ) {
+				foreach( $events as $v ) {
 					$html .= $v;
 				}
 			}
-			//ksort($this->_data);
 			$activity = '<p>' . 
 				"<span class='eab-date-ordinal'>{$day}</span> <span class='eab-date-full' style='display:none'>{$full_date}</span>" . 
 				'<br />' . $html . 
@@ -472,29 +473,7 @@ class Eab_CalendarTable_EventArchiveCalendar extends Eab_CalendarTable {
 	}
 	
 	public function get_month_calendar ($timestamp=false) {
-		return parent::get_month_calendar($timestamp) . $this->_get_js();
-	}
-	
-	protected function _get_js () {
-		if (defined('EAB_EVENT_ARCHIVE_CALENDAR_HAS_JS')) return false;
-		define('EAB_EVENT_ARCHIVE_CALENDAR_HAS_JS', true);
-		return <<<EabEctEacJs
-<script type="text/javascript">
-(function ($) {
-$(function () {
-// Info popups
-$(".psourceevents-calendar-event")
-	.on("mouseenter", function () {
-		$(this).find(".psourceevents-calendar-event-info").show();
-	})
-	.on("mouseleave", function () {
-		$(this).find(".psourceevents-calendar-event-info").hide();
-	})
-;
-});
-})(jQuery);
-</script>
-EabEctEacJs;
+		return parent::get_month_calendar($timestamp);
 	}
 
 	protected function _get_item_data ($post) {

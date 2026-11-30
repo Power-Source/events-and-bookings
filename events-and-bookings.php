@@ -6,7 +6,7 @@ Description: PS Events bietet Dir ein flexibles System zur Organisation von Part
 Author: PSOURCE
 Text Domain: eab
 Domain Path: languages
-Version: 1.0.1
+Version: 1.0.3
 Requires at least: 5.6
 Requires PHP: 7.4
 Tested up to: 6.6
@@ -28,7 +28,7 @@ class Eab_EventsHub {
 	 * @TODO Update version number for new releases
      * @var	string
      */
-    const CURRENT_VERSION 		= '1.0.1';
+    const CURRENT_VERSION 		= '1.0.3';
 
     /**
      * Translation domain
@@ -91,6 +91,7 @@ class Eab_EventsHub {
 
 		add_action( 'wp_print_styles', array( $this, 'wp_print_styles' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'wp_enqueue_scripts' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'admin_enqueue_widget_scripts' ) );
 
 		/**
 		 * Wipe out the default post actions, because we're using our own
@@ -502,9 +503,8 @@ class Eab_EventsHub {
 			$style_path = file_exists( EAB_PLUGIN_DIR . "default-templates/{$eab_type}/events.css" );
 			$style 		= $style_path ? EAB_PLUGIN_URL . "default-templates/{$eab_type}/events.css" : $style;
 		}
-		if ( $style ) { 
-			/*add_action( 'wp_head', create_function('', "wp_enqueue_style('eab-events', '$style');" ) );*/
-			add_action( 'wp_head', function($style) {wp_enqueue_style('eab-events', '$style');} );
+		if ( $style ) {
+			wp_enqueue_style( 'eab-events', $style, array(), Eab_EventsHub::CURRENT_VERSION );
 		}
 
 		if ( empty( $path ) || "$type.php" == $file ) {
@@ -586,9 +586,8 @@ class Eab_EventsHub {
 			$style_path = file_exists(EAB_PLUGIN_DIR . "default-templates/{$eab_type}/events.css" );
 			$style 		= $style_path ? EAB_PLUGIN_URL . "default-templates/{$eab_type}/events.css" : $style;
 		}
-		if ( $style ) { 
-			/*add_action( 'wp_head', create_function('', "wp_enqueue_style('eab-events', '$style');" ) );*/
-			add_action( 'wp_head', function() {wp_enqueue_style('eab-events', '$style');} );
+		if ( $style ) {
+			wp_enqueue_style( 'eab-events', $style, array(), Eab_EventsHub::CURRENT_VERSION );
 		}
 
 		if ( empty( $path ) || "$type.php" == $file ) {
@@ -690,6 +689,20 @@ class Eab_EventsHub {
 		add_action( 'eab-javascript-do_enqueue_api_scripts', array( $this, 'enqueue_api_scripts' ) );
 
     }
+
+	function admin_enqueue_widget_scripts( $hook_suffix ) {
+		if ( 'widgets.php' !== $hook_suffix ) {
+			return;
+		}
+
+		wp_enqueue_script(
+			'eab-widget-admin',
+			EAB_PLUGIN_URL . 'js/widgets-admin.js',
+			array(),
+			Eab_EventsHub::CURRENT_VERSION,
+			true
+		);
+	}
 
     public function enqueue_api_scripts () { 
 		return $this->_api->enqueue_api_scripts(); 

@@ -5,7 +5,7 @@ Requires at least: 4.9
 Requires CP: 2.7
 Tested up to: 7.1.4
 ClassicPress: 2.7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.3
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -77,6 +77,16 @@ Begeistere die Teilnehmer für Deine Veranstaltung. Verbreite das Wort mit autom
 
 
 == ChangeLog ==
+
+= 1.0.3 =
+* Fix: Das Netzwerk-Widget zeigt keine Veranstaltungen mehr an, deren Termine vollständig abgelaufen sind; der Website-Kontext wird auch beim Überspringen eines Eintrags zuverlässig wiederhergestellt.
+* Neu: Das Netzwerk-Widget kann Datum, Beitragsbild, Auszug und Ursprungswebsite anzeigen; die Auszuglänge ist einstellbar.
+* Verbesserung: Die klassischen Widget-Einstellungen sind übersichtlicher gruppiert und verwenden passende Feldtypen. Beitragsbilder, Auszüge und Datumsangaben lassen sich je nach Widget konfigurieren; das Wortlimit erscheint nur bei aktivierter Auszugsanzeige.
+* Fix: Temporäre Datums- und Zeitraumfilter der Tages- und Wochen-Widgets werden nach der Abfrage zuverlässig entfernt.
+* Verbesserung: Die Monatsnavigation verwendet instanzbezogene Felder und externes JavaScript statt globaler IDs und Inline-JavaScript; mehrere Widget-Instanzen funktionieren unabhängig voneinander.
+* Barrierefreiheit: Kalender-Markup, Tastaturfokus und responsive Darstellung wurden verbessert. Termine am selben Tag erscheinen chronologisch nach Startzeit.
+* Fix: Kalender-Stylesheets werden in Archiv- und Einzelansichten mit der korrekten URL eingebunden.
+* Dokumentation: Das Handbuch beschreibt die Widget-Optionen und die Multisite-Indexer-Einrichtung mit dem Beitragstyp `psource_event`.
 
 = 1.0.2 =
 * Fix: Native Datums- und Uhrzeitfelder ersetzen jQuery UI im Veranstaltungseditor.

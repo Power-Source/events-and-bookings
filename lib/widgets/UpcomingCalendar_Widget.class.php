@@ -31,53 +31,51 @@ class Eab_CalendarUpcoming_Widget extends Eab_Widget {
 	
 	function form ($instance) {
 		$html = '';
-		$title 		= isset( $instance['title'] ) ? esc_attr($instance['title']) : '';
-		$date 		= isset( $instance['date'] ) ? esc_attr($instance['date']) : '';
-		$network 	= ( isset( $instance['network'] ) && esc_attr($instance['network']) ) ? 'checked="checked"' : '';
-		$category 	= ( isset( $instance['category'] ) && !empty($instance['category']) ) ? 
-			(is_array($instance['category']) ? array_filter(array_map('esc_attr', $instance['category'])) : array_filter(array(esc_attr($instance['category']))))
-			: array() ;
+		$instance = wp_parse_args((array)$instance, array(
+			'title' => '',
+			'network' => 0,
+			'category' => array(),
+		));
+		$title = esc_attr($instance['title']);
+		$network = !empty($instance['network']);
+		$category = is_array($instance['category'])
+			? array_filter(array_map('absint', $instance['category']))
+			: array_filter(array(absint($instance['category'])));
 
-		$html .= '<p>';
-		$html .= '<label for="' . $this->get_field_id('title') . '">' . __('Titel:', $this->translation_domain) . '</label>';
-		$html .= '<input type="text" name="' . $this->get_field_name('title') . '" id="' . $this->get_field_id('title') . '" class="widefat" value="' . $title . '"/>';
-		$html .= '</p>';
+		$html .= '<div class="eab-widget-settings">';
+		$html .= '<p><label for="' . esc_attr($this->get_field_id('title')) . '">' . esc_html__('Widgettitel', $this->translation_domain) . '</label>';
+		$html .= '<input type="text" name="' . esc_attr($this->get_field_name('title')) . '" id="' . esc_attr($this->get_field_id('title')) . '" class="widefat" value="' . $title . '" /></p>';
 
 		if (is_multisite() && eab_has_post_indexer()) {
-			$html .= '<p>' .
-				'<label for="' . $this->get_field_id('network') . '">' . 
-				'<input type="checkbox" name="' . $this->get_field_name('network') . '" id="' . $this->get_field_id('network') . '" value="1" ' . $network . ' /> ' .
-				__('Netzwerkweit?', $this->translation_domain) .
-				'</label> ' .
-			'</p>';
+			$html .= '<fieldset><legend>' . esc_html__('Veranstaltungen aus', $this->translation_domain) . '</legend>';
+			$html .= '<p><label for="' . esc_attr($this->get_field_id('network')) . '">';
+			$html .= '<input type="checkbox" name="' . esc_attr($this->get_field_name('network')) . '" id="' . esc_attr($this->get_field_id('network')) . '" value="1" ' . checked($network, true, false) . ' /> ';
+			$html .= esc_html__('Allen Websites im Netzwerk', $this->translation_domain) . '</label>';
+			$html .= '<span class="description">' . esc_html__('Benötigt den Multisite Beitragsindex. Ohne Auswahl werden nur Veranstaltungen dieser Website angezeigt.', $this->translation_domain) . '</span></p>';
+			$html .= '</fieldset>';
 		} else {
-			$options = false;
 			$all_categories = get_terms('eab_events_category');
-			foreach ($all_categories as $cat) {
-				$options .= '<option value="' . $cat->term_id . '" ' . (in_array($cat->term_id, $category) ? 'selected="selected"' : '') . '>' . $cat->name . '</option>';
-			}
-			if ($options) {
-				$html .= '<p>' .
-					'<label for="' . $this->get_field_id('category') . '">' .
-	            		__('Nur Ereignisse aus dieser Kategorie', $this->translation_domain) .
-						'<select id="' . $this->get_field_id('category') . '" name="' . $this->get_field_name('category') . '[]" multiple class="widefat">' .
-							'<option ' . (empty($category) ? 'selected="selected"' : '') . ' value="">' . __('Alle', $this->translation_domain) . '</option>' .
-							$options . 
-						'</select>' .
-	           		'</label>' .
-				'</p>';
+			if (!is_wp_error($all_categories) && $all_categories) {
+				$html .= '<fieldset><legend>' . esc_html__('Kategorien', $this->translation_domain) . '</legend>';
+				$html .= '<p><label for="' . esc_attr($this->get_field_id('category')) . '">' . esc_html__('Nur diese Kategorien anzeigen', $this->translation_domain) . '</label>';
+				$html .= '<select id="' . esc_attr($this->get_field_id('category')) . '" name="' . esc_attr($this->get_field_name('category')) . '[]" multiple size="5" class="widefat">';
+				foreach ($all_categories as $cat) {
+					$html .= '<option value="' . esc_attr($cat->term_id) . '" ' . selected(in_array((int)$cat->term_id, $category, true), true, false) . '>' . esc_html($cat->name) . '</option>';
+				}
+				$html .= '</select><span class="description">' . esc_html__('Keine Auswahl zeigt alle Kategorien. Für mehrere Kategorien Strg (Windows) bzw. Cmd (Mac) gedrückt halten.', $this->translation_domain) . '</span></p>';
+				$html .= '</fieldset>';
 			}
 		}
-	
+		$html .= '</div>';
 		echo $html;
 	}
 	
 	function update ($new_instance, $old_instance) {
 		$instance 				= $old_instance;
-		$instance['title']	 	= isset( $new_instance['title'] ) ? strip_tags( $new_instance['title'] ) : '';
-		$instance['date'] 		= isset( $new_instance['date'] ) ? strip_tags( $new_instance['date'] ): '';
-		$instance['network'] 	= isset( $new_instance['network'] ) ? strip_tags( $new_instance['network'] ): '';
-		$instance['category'] 	= isset( $new_instance['category'] ) ? array_map( 'strip_tags', $new_instance['category'] ) : false;
+		$instance['title']	 	= isset( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
+		$instance['date'] 		= isset( $new_instance['date'] ) ? sanitize_text_field( $new_instance['date'] ): '';
+		$instance['network'] 	= !empty( $new_instance['network'] ) ? 1 : 0;
+		$instance['category'] 	= isset( $new_instance['category'] ) ? array_values(array_filter(array_map('absint', (array)$new_instance['category']))) : array();
 
 		delete_transient( $this->get_field_id('cache') );
 
@@ -87,7 +85,7 @@ class Eab_CalendarUpcoming_Widget extends Eab_Widget {
 	function widget ($args, $instance) {
 		extract($args);
 		$title 		= isset( $instance['title'] ) ? apply_filters('widget_title', $instance['title']) : '';
-		$network 	= is_multisite() ? ( isset( $instance['network'] ) ? (int)$instance['network'] : false) : false;
+		$network 	= is_multisite() && !empty( $instance['network'] );
 		$category 	= ( isset( $instance['category'] ) && !empty($instance['category']) ) ? 
 			(is_array($instance['category']) ? array_filter(array_map('esc_attr', $instance['category'])) : array_filter(array(esc_attr($instance['category']))))
 			: array()
@@ -168,7 +166,7 @@ class Eab_CalendarUpcoming_Widget extends Eab_Widget {
 		$all_data = $this->get_settings();
 		$instance = !empty($all_data[$widget_id]) ? $all_data[$widget_id] : array();
 
-		$network = is_multisite() ? (int)$instance['network'] : false;
+		$network = is_multisite() && !empty($instance['network']);
 		$category = !empty($instance['category']) ? 
 			(is_array($instance['category']) ? array_filter(array_map('esc_attr', $instance['category'])) : array_filter(array(esc_attr($instance['category']))))
 			: array()

@@ -46,10 +46,11 @@ class Eab_Network {
 	public static function get_upcoming_events ($limit=5) {
 		if (!eab_has_post_indexer()) return array();
 		$limit = (int)$limit ? (int)$limit : 5;
+		$limit = max(1, $limit);
+		$now = eab_current_time();
 		
 		global $wpdb;
 		$result = array();
-		$count = 0;
 		$pi_table = eab_pi_get_table();
 		$pi_published = eab_pi_get_post_date();
 		$pi_blog_id = eab_pi_get_blog_id();
@@ -58,16 +59,37 @@ class Eab_Network {
 		if (!$raw_network_events) return $result;
 		
 		foreach ($raw_network_events as $event) {
-			if ($count == $limit) break;
-			switch_to_blog($event->$pi_blog_id);
-			$post = get_post($event->$pi_post_id);
-			$tmp_event_instance = new Eab_EventModel($post);
-			$tmp_event_instance->cache_data();
-			if ($tmp_event_instance->is_expired()) continue;
-			$post->blog_id = $event->$pi_blog_id;
-			$result[] = $post;
-			$count++;
-			restore_current_blog();
+			$blog_id = isset($event->$pi_blog_id) ? (int)$event->$pi_blog_id : 0;
+			$post_id = isset($event->$pi_post_id) ? (int)$event->$pi_post_id : 0;
+			if (!$blog_id || !$post_id) continue;
+
+			switch_to_blog($blog_id);
+			try {
+				$post = get_post($post_id);
+				if (!$post) continue;
+
+				$event_model = new Eab_EventModel($post);
+				$event_model->cache_data();
+				if ($event_model->is_expired()) continue;
+
+				$has_upcoming_date = false;
+				$end_dates = $event_model->get_end_dates();
+				foreach (is_array($end_dates) ? $end_dates : array() as $end_date) {
+					$end_timestamp = strtotime($end_date);
+					if (false !== $end_timestamp && $end_timestamp >= $now) {
+						$has_upcoming_date = true;
+						break;
+					}
+				}
+				if (!$has_upcoming_date) continue;
+
+				$post->blog_id = $blog_id;
+				$result[] = $post;
+			} finally {
+				restore_current_blog();
+			}
+
+			if (count($result) >= $limit) break;
 		}
 		return apply_filters( 'eab_get_upcoming_events', $result, $limit );
 	}

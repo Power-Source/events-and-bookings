@@ -63,7 +63,11 @@ class Eab_Daily_Widget extends Eab_Widget {
 	$ddate = function() use ( $ddate_val ) { return $ddate_val; };
 
 	add_filter( 'eab-collection-daily_events_date', $ddate );
-	$_events = Eab_CollectionFactory::get_daily_events( eab_current_time(), $query_args );
+	try {
+	    $_events = Eab_CollectionFactory::get_daily_events( eab_current_time(), $query_args );
+	} finally {
+	    remove_filter( 'eab-collection-daily_events_date', $ddate );
+	}
 
 	if ( is_array( $_events ) && count( $_events ) > 0 ) {
 	    echo wp_kses_post( $before_widget );
@@ -106,15 +110,15 @@ class Eab_Daily_Widget extends Eab_Widget {
 	$instance = $old_instance;
 	$new_instance = wp_parse_args( ( array ) $new_instance, $this->_defaults );
 
-	$instance[ 'title' ] = isset( $new_instance[ 'title' ] ) ? strip_tags( $new_instance[ 'title' ] ) : '';
-	$instance[ 'excerpt' ] = isset( $new_instance[ 'excerpt' ] ) ? ( int ) $new_instance[ 'excerpt' ] : 0;
-	$instance[ 'excerpt_words_limit' ] = isset( $new_instance[ 'excerpt_words_limit' ] ) ? ( int ) $new_instance[ 'excerpt_words_limit' ] : 0;
-	$instance[ 'thumbnail' ] = isset( $new_instance[ 'thumbnail' ] ) ? ( int ) $new_instance[ 'thumbnail' ] : 0;
-	$instance[ 'limit' ] = isset( $new_instance[ 'limit' ] ) ? ( int ) $new_instance[ 'limit' ] : 0;
-	$instance[ 'dates' ] = isset( $new_instance[ 'dates' ] ) ? ( int ) $new_instance[ 'dates' ] : 0;
-	$instance[ 'category' ] = isset( $new_instance[ 'category' ] ) ? ( int ) $new_instance[ 'category' ] : 0;
-	$instance[ 'date' ] = isset( $new_instance[ 'date' ] ) ? strip_tags( $new_instance[ 'date' ] ) : '';
-	$instance[ 'relative' ] = isset( $new_instance[ 'relative' ] ) ? ( int ) $new_instance[ 'relative' ] : 0;
+	$instance[ 'title' ] = isset( $new_instance[ 'title' ] ) ? sanitize_text_field( $new_instance[ 'title' ] ) : '';
+	$instance[ 'excerpt' ] = !empty( $new_instance[ 'excerpt' ] ) ? 1 : 0;
+	$instance[ 'excerpt_words_limit' ] = isset( $new_instance[ 'excerpt_words_limit' ] ) ? absint( $new_instance[ 'excerpt_words_limit' ] ) : 0;
+	$instance[ 'thumbnail' ] = !empty( $new_instance[ 'thumbnail' ] ) ? 1 : 0;
+	$instance[ 'limit' ] = max( 1, min( 10, absint( $new_instance[ 'limit' ] ) ) );
+	$instance[ 'dates' ] = !empty( $new_instance[ 'dates' ] ) ? 1 : 0;
+	$instance[ 'category' ] = isset( $new_instance[ 'category' ] ) ? absint( $new_instance[ 'category' ] ) : 0;
+	$instance[ 'date' ] = isset( $new_instance[ 'date' ] ) ? sanitize_text_field( $new_instance[ 'date' ] ) : '';
+	$instance[ 'relative' ] = !empty( $new_instance[ 'relative' ] ) ? 1 : 0;
 
 	$instance = apply_filters( 'eab-widgets-daily-instance_update', $instance, $new_instance, $this );
 
@@ -130,84 +134,53 @@ class Eab_Daily_Widget extends Eab_Widget {
 
 
 	$categories = get_terms( 'eab_events_category' );
+	if ( is_wp_error( $categories ) ) {
+	    $categories = array();
+	}
 	?>
-	<div style="text-align:left">
-	    <label for="<?php echo $this->get_field_id( 'title' ); ?>" style="line-height:35px;display:block;">
-		<?php _e( 'Title', $this->translation_domain ); ?>:<br />
-		<input class="widefat"
-		       id="<?php echo $this->get_field_id( 'title' ); ?>"
-		       name="<?php echo $this->get_field_name( 'title' ); ?>"
-		       value="<?php echo $options[ 'title' ]; ?>" type="text" style="width:95%;"
-		       />
-	    </label>
-	    <?php _e( 'Date (Must be in format yyyy-mm-dd)', $this->translation_domain ); ?>:<br />
-	    <input class="widefat"
-		   id="<?php echo $this->get_field_id( 'date' ); ?>"
-		   name="<?php echo $this->get_field_name( 'date' ); ?>"
-		   value="<?php echo $options[ 'date' ]; ?>" type="text" style="width:40%;"
-		   />
-	</label>
-	<label for="<?php echo $this->get_field_id( 'relative' ); ?>" style="display:block;">
-	    <input type="checkbox"
-		   id="<?php echo $this->get_field_id( 'relative' ); ?>"
-		   name="<?php echo $this->get_field_name( 'relative' ); ?>"
-		   value="1" <?php echo ($options[ 'relative' ] ? 'checked="checked"' : ''); ?>
-		   />
-		   <?php _e( 'Date is relative (<a href="http://www.php.net/manual/en/datetime.formats.relative.php">strtotime</a>-compatible string)', $this->translation_domain ); ?>
-	</label>
-	<label for="<?php echo $this->get_field_id( 'dates' ); ?>" style="display:block;">
-	    <input type="checkbox"
-		   id="<?php echo $this->get_field_id( 'dates' ); ?>"
-		   name="<?php echo $this->get_field_name( 'dates' ); ?>"
-		   value="1" <?php echo ($options[ 'dates' ] ? 'checked="checked"' : ''); ?>
-		   />
-		   <?php _e( 'Show dates', $this->translation_domain ); ?>
-	</label>
-	<label for="<?php echo $this->get_field_id( 'excerpt' ); ?>" style="display:block;">
-	    <input type="checkbox"
-		   id="<?php echo $this->get_field_id( 'excerpt' ); ?>"
-		   name="<?php echo $this->get_field_name( 'excerpt' ); ?>"
-		   value="1" <?php echo ($options[ 'excerpt' ] ? 'checked="checked"' : ''); ?>
-		   />
-		   <?php _e( 'Show excerpt', $this->translation_domain ); ?>
-	</label>
-	<label for="<?php echo $this->get_field_id( 'excerpt_words_limit' ); ?>" style="display:block; margin-left:1.8em">
-	    <?php _e( 'Limit my excerpt to this many words <small>(<code>0</code> for no limit)</small>:', $this->translation_domain ); ?>
-	    <input type="text"
-		   size="2"
-		   id="<?php echo $this->get_field_id( 'excerpt_words_limit' ); ?>"
-		   name="<?php echo $this->get_field_name( 'excerpt_words_limit' ); ?>"
-		   value="<?php echo ( int ) $options[ 'excerpt_words_limit' ]; ?>"
-		   />
-	</label>
-	<label for="<?php echo $this->get_field_id( 'thumbnail' ); ?>" style="display:block;">
-	    <input type="checkbox"
-		   id="<?php echo $this->get_field_id( 'thumbnail' ); ?>"
-		   name="<?php echo $this->get_field_name( 'thumbnail' ); ?>"
-		   value="1" <?php echo ($options[ 'thumbnail' ] ? 'checked="checked"' : ''); ?>
-		   />
-		   <?php _e( 'Show thumbnail', $this->translation_domain ); ?>
-	</label>
-	<label for="<?php echo $this->get_field_id( 'limit' ); ?>" style="line-height:35px;display:block;">
-	    <?php _e( 'Limit', $this->translation_domain ); ?>:
-	    <select id="<?php echo $this->get_field_id( 'limit' ); ?>" name="<?php echo $this->get_field_name( 'limit' ); ?>">
-		<?php for ( $i = 1; $i <= 10; $i++ ) { ?>
-		    <?php $selected = ($i == $options[ 'limit' ]) ? 'selected="selected"' : ''; ?>
-	    	<option value="<?php echo $i; ?>" <?php echo $selected; ?>><?php echo $i; ?></option>
-		<?php } ?>
-	    </select>
-	</label>
-	<label for="<?php echo $this->get_field_id( 'category' ); ?>" style="line-height:35px;display:block;">
-	    <?php _e( 'Only Events from this category', $this->translation_domain ); ?>:
-	    <select id="<?php echo $this->get_field_id( 'category' ); ?>" name="<?php echo $this->get_field_name( 'category' ); ?>">
-		<option><?php _e( 'Any', $this->translation_domain ); ?></option>
-		<?php foreach ( $categories as $category ) { ?>
-		    <?php $selected = ($category->term_id == $options[ 'category' ]) ? 'selected="selected"' : ''; ?>
-	    	<option value="<?php echo $category->term_id; ?>" <?php echo $selected; ?>><?php echo $category->name; ?></option>
-		<?php } ?>
-	    </select>
-	</label>
-	<?php do_action( 'eab-widgets-daily-widget_form', $options, $this ); ?>
+	<div class="eab-widget-settings">
+	    <p>
+		<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>"><?php esc_html_e( 'Widgettitel', $this->translation_domain ); ?></label>
+		<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" value="<?php echo esc_attr( $options[ 'title' ] ); ?>" type="text" />
+	    </p>
+	    <fieldset>
+		<legend><?php esc_html_e( 'Termin und Umfang', $this->translation_domain ); ?></legend>
+		<p>
+		    <label for="<?php echo esc_attr( $this->get_field_id( 'date' ) ); ?>"><?php esc_html_e( 'Datum', $this->translation_domain ); ?></label>
+		    <input class="regular-text" type="text" placeholder="JJJJ-MM-TT" id="<?php echo esc_attr( $this->get_field_id( 'date' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'date' ) ); ?>" value="<?php echo esc_attr( $options[ 'date' ] ); ?>" />
+		    <span class="description"><?php esc_html_e( 'Leer lassen, um den heutigen Tag zu verwenden.', $this->translation_domain ); ?></span>
+		</p>
+		<p>
+		    <label for="<?php echo esc_attr( $this->get_field_id( 'relative' ) ); ?>"><input type="checkbox" id="<?php echo esc_attr( $this->get_field_id( 'relative' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'relative' ) ); ?>" value="1" <?php checked( !empty( $options[ 'relative' ] ) ); ?> /> <?php esc_html_e( 'Datum relativ zum heutigen Tag auswerten', $this->translation_domain ); ?></label>
+		    <span class="description"><?php esc_html_e( 'Zum Beispiel „tomorrow“ oder „+1 week“. Ohne diese Option das Datum im Format JJJJ-MM-TT eingeben.', $this->translation_domain ); ?></span>
+		</p>
+		<p>
+		    <label for="<?php echo esc_attr( $this->get_field_id( 'limit' ) ); ?>"><?php esc_html_e( 'Anzahl Veranstaltungen', $this->translation_domain ); ?></label>
+		    <input class="small-text" type="number" min="1" max="10" step="1" id="<?php echo esc_attr( $this->get_field_id( 'limit' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'limit' ) ); ?>" value="<?php echo esc_attr( max( 1, min( 10, absint( $options[ 'limit' ] ) ) ) ); ?>" />
+		    <span class="description"><?php esc_html_e( 'Zwischen 1 und 10 Veranstaltungen.', $this->translation_domain ); ?></span>
+		</p>
+		<p>
+		    <label for="<?php echo esc_attr( $this->get_field_id( 'category' ) ); ?>"><?php esc_html_e( 'Kategorie', $this->translation_domain ); ?></label>
+		    <select id="<?php echo esc_attr( $this->get_field_id( 'category' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'category' ) ); ?>">
+			<option value="0" <?php selected( absint( $options[ 'category' ] ), 0 ); ?>><?php esc_html_e( 'Alle Kategorien', $this->translation_domain ); ?></option>
+			<?php foreach ( $categories as $category ) { ?>
+			    <option value="<?php echo esc_attr( $category->term_id ); ?>" <?php selected( absint( $options[ 'category' ] ), absint( $category->term_id ) ); ?>><?php echo esc_html( $category->name ); ?></option>
+			<?php } ?>
+		    </select>
+		</p>
+	    </fieldset>
+	    <fieldset>
+		<legend><?php esc_html_e( 'Zusätzliche Inhalte', $this->translation_domain ); ?></legend>
+		<p><label for="<?php echo esc_attr( $this->get_field_id( 'dates' ) ); ?>"><input type="checkbox" id="<?php echo esc_attr( $this->get_field_id( 'dates' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'dates' ) ); ?>" value="1" <?php checked( !empty( $options[ 'dates' ] ) ); ?> /> <?php esc_html_e( 'Datum der Veranstaltung anzeigen', $this->translation_domain ); ?></label></p>
+		<p><label for="<?php echo esc_attr( $this->get_field_id( 'thumbnail' ) ); ?>"><input type="checkbox" id="<?php echo esc_attr( $this->get_field_id( 'thumbnail' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'thumbnail' ) ); ?>" value="1" <?php checked( !empty( $options[ 'thumbnail' ] ) ); ?> /> <?php esc_html_e( 'Beitragsbild anzeigen', $this->translation_domain ); ?></label></p>
+		<p><label for="<?php echo esc_attr( $this->get_field_id( 'excerpt' ) ); ?>"><input type="checkbox" id="<?php echo esc_attr( $this->get_field_id( 'excerpt' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'excerpt' ) ); ?>" value="1" <?php checked( !empty( $options[ 'excerpt' ] ) ); ?> /> <?php esc_html_e( 'Auszug anzeigen', $this->translation_domain ); ?></label></p>
+		<p data-eab-depends-on="excerpt"<?php echo empty( $options[ 'excerpt' ] ) ? ' hidden' : ''; ?>>
+		    <label for="<?php echo esc_attr( $this->get_field_id( 'excerpt_words_limit' ) ); ?>"><?php esc_html_e( 'Maximale Wortzahl', $this->translation_domain ); ?></label>
+		    <input class="small-text" type="number" min="0" step="1" id="<?php echo esc_attr( $this->get_field_id( 'excerpt_words_limit' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'excerpt_words_limit' ) ); ?>" value="<?php echo esc_attr( absint( $options[ 'excerpt_words_limit' ] ) ); ?>" />
+		    <span class="description"><?php esc_html_e( '0 bedeutet: keine Begrenzung.', $this->translation_domain ); ?></span>
+		</p>
+	    </fieldset>
+	    <?php do_action( 'eab-widgets-daily-widget_form', $options, $this ); ?>
 	</div>
 	<?php
     }

@@ -11,6 +11,7 @@ Sprache und aktivierten Erweiterungen variieren.
 - [Veranstaltungen erstellen](#veranstaltungen-erstellen)
 - [RSVPs und Teilnehmende verwalten](#rsvps-und-teilnehmende-verwalten)
 - [Darstellung auf der Website](#darstellung-auf-der-website)
+- [Widgets](#widgets)
 - [Zahlungen](#zahlungen)
 - [Erweiterungen](#erweiterungen)
 - [Multisite und Netzwerkfunktionen](#multisite-und-netzwerkfunktionen)
@@ -142,6 +143,46 @@ Ein Kalender-Widget für bevorstehende Veranstaltungen ist ebenfalls enthalten.
 Ein Netzwerk-Widget wird nur angeboten, wenn die Multisite-Voraussetzungen aus
 dem nächsten Abschnitt erfüllt sind.
 
+## Widgets
+
+Widgets fügst du – abhängig von Theme und ClassicPress-Version – unter
+**Design → Widgets** oder im Customizer ein. In einem Block-Theme kann dafür
+der Block **Legacy-Widget** nötig sein. Die Bezeichnungen können je nach
+Sprache und aktivierten Erweiterungen abweichen.
+
+| Widget | Verwendung und Optionen |
+| --- | --- |
+| **Kommende Veranstaltungen** | Zeigt Termine der aktuellen Website. Einstellbar sind Anzahl, Kategorie, Vorschauzeitraum, Datum, Beitragsbild und Auszug. |
+| **Tägliche Veranstaltungen** | Zeigt Termine eines bestimmten Tages. Das Datum kann fest oder relativ angegeben werden; Kategorie, Anzahl, Beitragsbild und Auszug lassen sich ebenfalls einstellen. |
+| **Beliebte Veranstaltungen** | Listet Veranstaltungen nach den vom Plugin ermittelten Popularitätsdaten. Anzahl, Beitragsbild und Auszug sind einstellbar. |
+| **Kalender bevorstehend** | Zeigt einen navigierbaren Monatskalender. Kategorien lassen sich auswählen; auf Multisite-Installationen ist optional eine Netzwerkabfrage möglich. |
+| **Netzwerk bevorstehend** | Listet kommende Veranstaltungen mehrerer Websites. Du kannst Datum, Beitragsbild, Auszug, Auszuglänge und den Namen der Ursprungswebsite einblenden. Die Anzahl ist auf zehn Einträge begrenzt. |
+| **Monatsnavigation** | Bietet eine Auswahl von Jahr und Monat für das Veranstaltungsarchiv. |
+| **Veranstaltungsteilnehmer** | Zeigt Zusagen und „Vielleicht“-Antworten auf der Einzelseite einer Veranstaltung. |
+
+Ein Beitragsbild oder ein Auszug wird nur angezeigt, wenn die Veranstaltung
+einen passenden Inhalt hat. Beim Netzwerk-Widget ist die Website-Angabe
+besonders hilfreich, wenn mehrere Standorte Veranstaltungen mit ähnlichen
+Titeln veröffentlichen.
+
+Die Einstellungen sind nach Zeitraum, Anzeige und zusätzlichen Inhalten
+gruppiert. Bei Listen-Widgets kannst du 1 bis 10 Veranstaltungen anzeigen.
+Das Wortlimit wird erst eingeblendet, wenn **Auszug anzeigen** aktiviert ist;
+`0` bedeutet, dass der Auszug nicht begrenzt wird. Beim Widget **Tägliche
+Veranstaltungen** lässt sich das Datum als `JJJJ-MM-TT` oder – mit aktivierter
+Option für relative Datumsangaben – als `strtotime`-Ausdruck wie `tomorrow`
+oder `+1 week` eingeben. Ohne Datum wird der heutige Tag verwendet.
+
+Die **Monatsnavigation** öffnet das gewählte Monatsarchiv. Jahr und Monat sind
+beim Laden auf den aktuellen Zeitraum vorausgewählt; den verfügbaren
+Jahresbereich und den Schaltflächentext kannst du in den Widget-Einstellungen
+anpassen.
+
+In Kalenderansichten werden Veranstaltungen eines Tages nach ihrer Startzeit
+angeordnet. Die zusätzlichen Veranstaltungsdetails sind per Maus und
+Tastaturfokus erreichbar. Auf schmalen Bildschirmen wird der Monatskalender
+als vertikale Tagesliste dargestellt.
+
 ## Zahlungen
 
 Zahlungen sind optional. Für PayPal müssen Zahlungsannahme, Währung und
@@ -192,8 +233,8 @@ Website laufen, aktiviere es stattdessen in deren eigener Plugin-Liste.
 *In der lokalen Demo blieb PS Events nur auf MarketPress Demo aktiv. Die
 netzwerkweite Ausgabe wurde nicht praktisch geprüft.*
 
-Für die netzwerkweite Sammlung benötigt PS Events das **Multisite
-Beitragsindex**-Plugin (Post Indexer), das Beiträge aus den Websites im
+Für die netzwerkweite Sammlung benötigt PS Events das Plugin **Multisite
+Index** (Post Indexer), das Beiträge aus den Websites im
 Netzwerk indexiert. Wenn Multisite und Indexer aktiv sind, kann die
 Kalenderansicht mit dem Argument `network` netzwerkweit abgefragt werden:
 
@@ -201,9 +242,35 @@ Kalenderansicht mit dem Argument `network` netzwerkweit abgefragt werden:
 [eab_calendar network="1"]
 ```
 
+### Veranstaltungen im Multisite Index erfassen
+
+Damit der Indexer auch Veranstaltungen aufnimmt:
+
+1. **Meine Websites → Netzwerkverwaltung → Plugins** öffnen und **Multisite
+   Index** netzwerkweit aktivieren.
+2. Zu **Meine Websites → Netzwerkverwaltung → PS-Multisite Index →
+   Globale Einstellungen** wechseln.
+3. Im Feld **Standardposttypen** `psource_event` als eigene Zeile ergänzen.
+   Den technischen Beitragstyp genau so schreiben – nicht den sichtbaren
+   Namen „Veranstaltungen“. Vorhandene Einträge wie `post`, `page` oder
+   `product` stehen lassen.
+4. **Einstellungen aktualisieren** speichern. Falls eine Website eigene
+   Index-Einstellungen verwendet, dort ebenfalls prüfen, dass `psource_event`
+   enthalten ist.
+5. Unter **Index neu erstellen** den Netzwerk-Beitragsindex neu aufbauen.
+   Dieser Vorgang kann länger dauern und den Server belasten; plane ihn bei
+   großen Netzwerken möglichst außerhalb der Hauptnutzungszeit.
+
+Anschließend unter **Content Index Zusammenfassung → Indizierte Beitragstypen**
+prüfen, ob `psource_event` aufgeführt wird. PS Events muss außerdem auf den
+Websites aktiv sein, auf denen Veranstaltungen erstellt und verwaltet werden.
+
 Das Netzwerk-Widget für bevorstehende Veranstaltungen wird ebenfalls nur
 registriert, wenn diese Voraussetzungen erfüllt sind. Ohne Post Indexer bleiben
 Kalender und Widgets auf Veranstaltungen der aktuellen Website beschränkt.
+Das Netzwerk-Widget kann Beitragsbild, Auszug, Datum und den Namen der
+Ursprungswebsite anzeigen. Veranstaltungen, deren sämtliche Termine beendet
+sind, erscheinen nicht mehr als bevorstehende Termine.
 Prüfe bei einer Netzwerkinstallation außerdem die Aktivierung und
 Berechtigungen auf jeder gewünschten Website.
 
@@ -212,7 +279,7 @@ Berechtigungen auf jeder gewünschten Website.
 - **Archiv oder Einzelseiten zeigen einen 404-Fehler:** Unter
   **Einstellungen → Permalinks** eine nicht-einfache Struktur speichern.
 - **Veranstaltungen erscheinen nicht im Netzwerk-Kalender:** Prüfen, ob die
-  Installation Multisite verwendet und der Multisite Beitragsindex aktiv und
+  Installation Multisite verwendet und Multisite Index aktiv und
   aktuell ist. `network="1"` wird nur dort ausgewertet.
 - **Karten oder Social Login fehlen:** Die jeweilige Erweiterung und das
   passende PSOURCE-Plugin bzw. die API-Konfiguration prüfen.

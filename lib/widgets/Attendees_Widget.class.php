@@ -50,14 +50,13 @@ class Eab_Attendees_Widget extends Eab_Widget {
     
     function update ($new_instance, $old_instance) {
 		$instance = $old_instance;
-        $new_instance = wp_parse_args(
-        	(array)$new_instance, 
-        	array(
-        		'title' => __('Teilnehmer', $this->translation_domain), 
-        		'hierarchical' => 'yes',
-        	) 
-        );
-        $instance['title'] = strip_tags($new_instance['title']);
+		$new_instance = wp_parse_args(
+			(array)$new_instance,
+			array(
+				'title' => __('Teilnehmer', $this->translation_domain),
+			)
+		);
+        $instance['title'] = sanitize_text_field($new_instance['title']);
 	
         return $instance;
     }
@@ -67,12 +66,12 @@ class Eab_Attendees_Widget extends Eab_Widget {
         $options = array('title' => strip_tags($instance['title']));
 	
 	?>
-<div style="text-align:left">
-    <label for="<?php echo esc_attr( $this->get_field_id('title') ); ?>" style="line-height:35px;display:block;">
-    	<?php _e('Titel', $this->translation_domain); ?>:<br />
-		<input class="widefat" id="<?php echo esc_attr( $this->get_field_id('title') ); ?>" name="<?php echo esc_attr( $this->get_field_name('title') ); ?>" value="<?php echo esc_attr( $options['title'] ); ?>" type="text" style="width:95%;" />
-    </label>
-    <input type="hidden" name="eab-submit" id="eab-submit" value="attendees" />
+<div class="eab-widget-settings">
+    <p>
+        <label for="<?php echo esc_attr( $this->get_field_id('title') ); ?>"><?php esc_html_e('Widgettitel', $this->translation_domain); ?></label>
+        <input class="widefat" id="<?php echo esc_attr( $this->get_field_id('title') ); ?>" name="<?php echo esc_attr( $this->get_field_name('title') ); ?>" value="<?php echo esc_attr( $options['title'] ); ?>" type="text" />
+    </p>
+    <p class="description"><?php esc_html_e('Wird auf Veranstaltungsseiten angezeigt, wenn Teilnehmende vorhanden sind.', $this->translation_domain); ?></p>
 </div>
 	<?php
     }

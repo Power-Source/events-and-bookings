@@ -47,14 +47,18 @@ class Eab_Upcoming_Widget extends Eab_Widget {
 				'terms' => (int)$options['category'],
 			));
 		}
+		$lookahead_func = null;
 		if ($options['lookahead'] && is_numeric($options['lookahead'])) {
-			/*$lookahead_func = create_function('', 'return ' . $options['lookahead'] . ';');*/
-			$lookahead_func = function() {return ' . $options[lookahead] . ';};
+			$lookahead = (int) $options['lookahead'];
+			$lookahead_func = function() use ($lookahead) { return $lookahead; };
 			add_filter('eab-collection-upcoming_weeks-week_number', $lookahead_func);
 		}
-		$_events = Eab_CollectionFactory::get_upcoming_weeks_events(eab_current_time(), $query_args);
-		if (!empty($lookahead_func)) {
-			remove_filter('eab-collection-upcoming_weeks-week_number', $lookahead_func);	
+		try {
+			$_events = Eab_CollectionFactory::get_upcoming_weeks_events(eab_current_time(), $query_args);
+		} finally {
+			if ($lookahead_func) {
+				remove_filter('eab-collection-upcoming_weeks-week_number', $lookahead_func);
+			}
 		}
 	
 		if (is_array($_events) && count($_events) > 0) {
@@ -99,14 +103,14 @@ class Eab_Upcoming_Widget extends Eab_Widget {
 		$instance 		= $old_instance;
         $new_instance 	= wp_parse_args((array)$new_instance, $this->_defaults);
         
-        $instance['title'] 					= isset( $new_instance['title'] ) ? strip_tags($new_instance['title']) : '';
-        $instance['excerpt'] 				= isset( $new_instance['excerpt'] ) ? (int)$new_instance['excerpt'] : 0;
-        $instance['excerpt_words_limit'] 	= isset( $new_instance['excerpt_words_limit'] ) ? (int)$new_instance['excerpt_words_limit'] : 0;
-        $instance['thumbnail'] 				= isset( $new_instance['thumbnail'] ) ? (int)$new_instance['thumbnail'] : 0;
-        $instance['limit'] 					= isset( $new_instance['limit'] ) ? (int)$new_instance['limit'] : 0;
-        $instance['lookahead'] 				= isset( $new_instance['lookahead'] ) ? (int)$new_instance['lookahead'] : 0;
-        $instance['dates'] 					= isset( $new_instance['dates'] ) ? (int)$new_instance['dates'] : 0;
-        $instance['category'] 				= isset( $new_instance['category'] ) ?  (int)$new_instance['category'] : 0;
+        $instance['title'] 					= isset( $new_instance['title'] ) ? sanitize_text_field($new_instance['title']) : '';
+        $instance['excerpt'] 				= !empty( $new_instance['excerpt'] ) ? 1 : 0;
+        $instance['excerpt_words_limit'] 	= isset( $new_instance['excerpt_words_limit'] ) ? absint($new_instance['excerpt_words_limit']) : 0;
+        $instance['thumbnail'] 				= !empty( $new_instance['thumbnail'] ) ? 1 : 0;
+        $instance['limit'] 					= max( 1, min( 10, absint( $new_instance['limit'] ) ) );
+        $instance['lookahead'] 				= isset( $new_instance['lookahead'] ) ? min( 52, absint($new_instance['lookahead']) ) : 0;
+        $instance['dates'] 					= !empty( $new_instance['dates'] ) ? 1 : 0;
+        $instance['category'] 				= isset( $new_instance['category'] ) ? absint( $new_instance['category'] ) : 0;
 
         $instance 		= apply_filters('eab-widgets-upcoming-instance_update', $instance, $new_instance, $this);
 	
@@ -116,84 +120,54 @@ class Eab_Upcoming_Widget extends Eab_Widget {
     function form ($instance) {
     	$instance = apply_filters('eab-widgets-upcoming-instance_read', $instance, $this);
 		$options = wp_parse_args((array)$instance, $this->_defaults);
-		if ( isset( $instance['title'] ) && !empty( $instance['title'] ) ) {
-			$options['title'] = strip_tags( $instance['title'] );
-		}
-        	
-		
 		$categories = get_terms('eab_events_category');
+		if (is_wp_error($categories)) {
+			$categories = array();
+		}
 	?>
-	<div style="text-align:left">
-            <label for="<?php echo $this->get_field_id('title'); ?>" style="line-height:35px;display:block;">
-            	<?php _e('Titel', $this->translation_domain); ?>:<br />
-				<input class="widefat" 
-					id="<?php echo $this->get_field_id('title'); ?>" 
-					name="<?php echo $this->get_field_name('title'); ?>" 
-					value="<?php echo $options['title']; ?>" type="text" style="width:95%;" 
-				/>
-            </label>
-            <label for="<?php echo $this->get_field_id('dates'); ?>" style="display:block;">
-				<input type="checkbox" 
-					id="<?php echo $this->get_field_id('dates'); ?>" 
-					name="<?php echo $this->get_field_name('dates'); ?>" 
-					value="1" <?php echo ($options['dates'] ? 'checked="checked"' : ''); ?> 
-				/>
-            	<?php _e('Datum anzeigen', $this->translation_domain); ?>
-            </label>
-            <label for="<?php echo $this->get_field_id('excerpt'); ?>" style="display:block;">
-				<input type="checkbox" 
-					id="<?php echo $this->get_field_id('excerpt'); ?>" 
-					name="<?php echo $this->get_field_name('excerpt'); ?>" 
-					value="1" <?php echo ($options['excerpt'] ? 'checked="checked"' : ''); ?> 
-				/>
-            	<?php _e('Auszug anzeigen', $this->translation_domain); ?>
-            </label>
-             <label for="<?php echo $this->get_field_id('excerpt_words_limit'); ?>" style="display:block; margin-left:1.8em">
-            	<?php _e('Beschränke meinen Auszug auf so viele Wörter <small>(<code>0</code> ohne Begrenzung)</small>:', $this->translation_domain); ?>
-				<input type="text" 
-					size="2"
-					id="<?php echo $this->get_field_id('excerpt_words_limit'); ?>" 
-					name="<?php echo $this->get_field_name('excerpt_words_limit'); ?>" 
-					value="<?php echo (int)$options['excerpt_words_limit']; ?>"
-				/>
-            </label>
-            <label for="<?php echo $this->get_field_id('thumbnail'); ?>" style="display:block;">
-				<input type="checkbox" 
-					id="<?php echo $this->get_field_id('thumbnail'); ?>" 
-					name="<?php echo $this->get_field_name('thumbnail'); ?>" 
-					value="1" <?php echo ($options['thumbnail'] ? 'checked="checked"' : ''); ?> 
-				/>
-            	<?php _e('Miniaturbild anzeigen', $this->translation_domain); ?>
-           </label>
-           <label for="<?php echo $this->get_field_id('limit'); ?>" style="line-height:35px;display:block;">
-            	<?php _e('Limit', $this->translation_domain); ?>:
-				<select id="<?php echo $this->get_field_id('limit'); ?>" name="<?php echo $this->get_field_name('limit'); ?>">
-					<?php for ($i=1; $i<=10; $i++) { ?>
-						<?php $selected = ($i == $options['limit']) ? 'selected="selected"' : ''; ?>
-						<option value="<?php echo $i; ?>" <?php echo $selected;?>><?php echo $i;?></option>
-					<?php } ?>
-				</select> 
-           </label>
-           <label for="<?php echo $this->get_field_id('lookahead'); ?>" style="line-height:35px;display:block;">
-            	<?php _e('Lookahead', $this->translation_domain); ?>:
-				<select id="<?php echo $this->get_field_id('lookahead'); ?>" name="<?php echo $this->get_field_name('lookahead'); ?>">
-					<?php for ($i=1; $i<=52; $i++) { ?>
-						<?php $selected = ($i == $options['lookahead']) ? 'selected="selected"' : ''; ?>
-						<option value="<?php echo $i; ?>" <?php echo $selected;?>><?php printf(__('%d Wochen', 'eab'), $i);?></option>
+	<div class="eab-widget-settings">
+		<p>
+			<label for="<?php echo esc_attr($this->get_field_id('title')); ?>"><?php esc_html_e('Widgettitel', $this->translation_domain); ?></label>
+			<input class="widefat" id="<?php echo esc_attr($this->get_field_id('title')); ?>" name="<?php echo esc_attr($this->get_field_name('title')); ?>" value="<?php echo esc_attr($options['title']); ?>" type="text" />
+		</p>
+		<fieldset>
+			<legend><?php esc_html_e('Anzeige', $this->translation_domain); ?></legend>
+			<p>
+				<label for="<?php echo esc_attr($this->get_field_id('limit')); ?>"><?php esc_html_e('Anzahl Veranstaltungen', $this->translation_domain); ?></label>
+				<input class="small-text" id="<?php echo esc_attr($this->get_field_id('limit')); ?>" name="<?php echo esc_attr($this->get_field_name('limit')); ?>" type="number" min="1" max="10" step="1" value="<?php echo esc_attr(max(1, min(10, absint($options['limit'])))); ?>" />
+				<span class="description"><?php esc_html_e('Zwischen 1 und 10 Veranstaltungen.', $this->translation_domain); ?></span>
+			</p>
+			<p>
+				<label for="<?php echo esc_attr($this->get_field_id('lookahead')); ?>"><?php esc_html_e('Zeitraum', $this->translation_domain); ?></label>
+				<select id="<?php echo esc_attr($this->get_field_id('lookahead')); ?>" name="<?php echo esc_attr($this->get_field_name('lookahead')); ?>">
+					<option value="0" <?php selected(absint($options['lookahead']), 0); ?>><?php esc_html_e('Plugin-Standard', $this->translation_domain); ?></option>
+					<?php for ($i = 1; $i <= 52; $i++) { ?>
+						<option value="<?php echo esc_attr($i); ?>" <?php selected(absint($options['lookahead']), $i); ?>><?php printf(esc_html__('%d Wochen', $this->translation_domain), $i); ?></option>
 					<?php } ?>
 				</select>
-           </label>
-           <label for="<?php echo $this->get_field_id('category'); ?>" style="line-height:35px;display:block;">
-            	<?php _e('Nur Ereignisse aus dieser Kategorie', $this->translation_domain); ?>:
-				<select id="<?php echo $this->get_field_id('category'); ?>" name="<?php echo $this->get_field_name('category'); ?>">
-					<option><?php _e('Alle', $this->translation_domain);?></option>
+			</p>
+			<p>
+				<label for="<?php echo esc_attr($this->get_field_id('category')); ?>"><?php esc_html_e('Kategorie', $this->translation_domain); ?></label>
+				<select id="<?php echo esc_attr($this->get_field_id('category')); ?>" name="<?php echo esc_attr($this->get_field_name('category')); ?>">
+					<option value="0" <?php selected(absint($options['category']), 0); ?>><?php esc_html_e('Alle Kategorien', $this->translation_domain); ?></option>
 					<?php foreach ($categories as $category) { ?>
-						<?php $selected = ($category->term_id == $options['category']) ? 'selected="selected"' : ''; ?>
-						<option value="<?php echo $category->term_id; ?>" <?php echo $selected;?>><?php echo $category->name;?></option>
+						<option value="<?php echo esc_attr($category->term_id); ?>" <?php selected(absint($options['category']), absint($category->term_id)); ?>><?php echo esc_html($category->name); ?></option>
 					<?php } ?>
-				</select> 
-           </label>
-           <?php do_action('eab-widgets-upcoming-widget_form', $options, $this); ?>
+				</select>
+			</p>
+		</fieldset>
+		<fieldset>
+			<legend><?php esc_html_e('Zusätzliche Inhalte', $this->translation_domain); ?></legend>
+			<p><label for="<?php echo esc_attr($this->get_field_id('dates')); ?>"><input type="checkbox" id="<?php echo esc_attr($this->get_field_id('dates')); ?>" name="<?php echo esc_attr($this->get_field_name('dates')); ?>" value="1" <?php checked(!empty($options['dates'])); ?> /> <?php esc_html_e('Datum anzeigen', $this->translation_domain); ?></label></p>
+			<p><label for="<?php echo esc_attr($this->get_field_id('thumbnail')); ?>"><input type="checkbox" id="<?php echo esc_attr($this->get_field_id('thumbnail')); ?>" name="<?php echo esc_attr($this->get_field_name('thumbnail')); ?>" value="1" <?php checked(!empty($options['thumbnail'])); ?> /> <?php esc_html_e('Beitragsbild anzeigen', $this->translation_domain); ?></label></p>
+			<p><label for="<?php echo esc_attr($this->get_field_id('excerpt')); ?>"><input type="checkbox" id="<?php echo esc_attr($this->get_field_id('excerpt')); ?>" name="<?php echo esc_attr($this->get_field_name('excerpt')); ?>" value="1" <?php checked(!empty($options['excerpt'])); ?> /> <?php esc_html_e('Auszug anzeigen', $this->translation_domain); ?></label></p>
+			<p data-eab-depends-on="excerpt"<?php echo empty($options['excerpt']) ? ' hidden' : ''; ?>>
+				<label for="<?php echo esc_attr($this->get_field_id('excerpt_words_limit')); ?>"><?php esc_html_e('Maximale Wortzahl', $this->translation_domain); ?></label>
+				<input class="small-text" type="number" min="0" step="1" id="<?php echo esc_attr($this->get_field_id('excerpt_words_limit')); ?>" name="<?php echo esc_attr($this->get_field_name('excerpt_words_limit')); ?>" value="<?php echo esc_attr(absint($options['excerpt_words_limit'])); ?>" />
+				<span class="description"><?php esc_html_e('0 bedeutet: keine Begrenzung.', $this->translation_domain); ?></span>
+			</p>
+		</fieldset>
+		<?php do_action('eab-widgets-upcoming-widget_form', $options, $this); ?>
 	</div>
 	<?php
     }

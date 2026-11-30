@@ -1,4 +1,5 @@
 .psourceevents-upcoming_calendar_widget-event {
+    display: block;
     font-size: 1.2em;
     text-decoration: none;
     margin-top: .8em;
@@ -7,4 +8,34 @@
 .psourceevents-upcoming_calendar_widget-event-info {
     display: block;
     font-size: .8em;
+}
+
+.eab-upcoming_calendar_widget {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.eab-upcoming_calendar_widget th,
+.eab-upcoming_calendar_widget td {
+    padding: .35em;
+    text-align: center;
+    vertical-align: top;
+}
+
+.eab-upcoming_calendar_widget .screen-reader-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.eab-upcoming_calendar_widget a:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
 }
