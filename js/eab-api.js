@@ -165,8 +165,68 @@
     }
 
     function get_google_login_button() {
+        if (l10nEabApi.data.oauth_modes.google === "server") return '<li><a href="#" class="psourceevents-login_link psourceevents-login_link-google">' + l10nEabApi.google + '</a></li>';
         if (!l10nEabApi.data.gg_client_id) return '<li><a href="#" class="psourceevents-login_link psourceevents-login_link-google">' + l10nEabApi.google + '</a></li>';
         return '<li><span id="signinButton"> <span class="g-signin" data-callback="eab_google_plus_login_callback" data-clientid="' + l10nEabApi.data.gg_client_id + '" data-cookiepolicy="single_host_origin" data-scope="profile email"> </span> </span></li>';
+    }
+
+    function get_oauth_start_url(provider, post_id, $rsvp_button) {
+        var match = ($rsvp_button.attr("class") || "").match(/psourceevents-(yes|maybe|no)-submit/);
+        return l10nEabApi.data.oauth_start_url + "?" + $.param({
+            action: "eab_oauth_start",
+            provider: provider,
+            return_to: window.location.href,
+            event_id: post_id,
+            rsvp_status: match ? match[1] : ""
+        });
+    }
+
+    function resume_oauth_rsvp() {
+        var params = {};
+        $.each(["eab_oauth_login", "eab_rsvp_event", "eab_rsvp_status"], function(index, key) {
+            var match = new RegExp("[?&]" + key + "=([^&]*)").exec(window.location.search);
+            if (match) params[key] = match[1];
+        });
+        if (!params.eab_oauth_login) return;
+
+        if (window.history && window.history.replaceState && typeof URL !== "undefined") {
+            var cleanUrl = new URL(window.location.href);
+            cleanUrl.searchParams.delete("eab_oauth_login");
+            cleanUrl.searchParams.delete("eab_rsvp_event");
+            cleanUrl.searchParams.delete("eab_rsvp_status");
+            window.history.replaceState({}, document.title, cleanUrl.toString());
+        }
+
+        if (params.eab_oauth_login !== "success") {
+            $('<p class="eab-oauth-login-notice" role="status"></p>')
+                .text(l10nEabApi.oauth_login_failed)
+                .insertBefore($("#psourceevents-wrapper").length ? $("#psourceevents-wrapper") : $("body").children().first());
+            return;
+        }
+
+        var post_id = parseInt(params.eab_rsvp_event, 10);
+        var status = params.eab_rsvp_status;
+        if (!post_id || !/^(yes|maybe|no)$/.test(status || "")) return;
+
+        $.post(_eab_data.ajax_url, {
+            action: "eab_get_form",
+            post_id: post_id
+        }).done(function(markup) {
+            var $form = $('<div id="eab-oauth-rsvp_form"></div>').html(markup);
+            $("body").append($form);
+            var $submit = $form.find(".psourceevents-" + status + "-submit").first();
+            if ($submit.length) {
+                $submit.trigger("click");
+            } else {
+                $('<p class="eab-oauth-login-notice" role="status"></p>')
+                    .text(l10nEabApi.oauth_login_failed)
+                    .insertBefore($form);
+            }
+        }).fail(function() {
+            $('<p class="eab-oauth-login-notice" role="status"></p>')
+                .text(l10nEabApi.oauth_login_failed)
+                .insertBefore($("#psourceevents-wrapper").length ? $("#psourceevents-wrapper") : $("body").children().first());
+        });
     }
 
     function create_login_interface($me) {
@@ -192,6 +252,10 @@
             if ($lnk.is(".psourceevents-login_link-facebook")) {
                 // Facebook login
                 callback = function() {
+                    if (l10nEabApi.data.oauth_modes.facebook === "server") {
+                        window.location.href = get_oauth_start_url("facebook", post_id, $me);
+                        return false;
+                    }
                     FB.login(function(resp) {
                         console.log(resp);
                         if (resp.authResponse && resp.authResponse.userID) {
@@ -277,6 +341,10 @@
                 };
             } else if ($lnk.is(".psourceevents-login_link-google")) {
                 callback = function() {
+                    if (l10nEabApi.data.oauth_modes.google === "server") {
+                        window.location.href = get_oauth_start_url("google", post_id, $me);
+                        return false;
+                    }
                     var googleLogin = window.open('https://www.google.com/accounts', "google_login", "scrollbars=no,resizable=no,toolbar=no,location=no,directories=no,status=no,menubar=no,copyhistory=no,height=400,width=800");
                     $.post(_eab_data.ajax_url, {
                         "action": "eab_get_google_auth_url",
@@ -336,7 +404,7 @@
                 .off('click')
                 .on('click', callback);
         });
-        if (l10nEabApi.data.gg_client_id && "undefined" !== typeof gapi && "undefined" !== typeof gapi.signin) gapi.signin.go();
+        if (l10nEabApi.data.oauth_modes.google !== "server" && l10nEabApi.data.gg_client_id && "undefined" !== typeof gapi && "undefined" !== typeof gapi.signin) gapi.signin.go();
     }
 
     // Init
@@ -357,7 +425,7 @@
                 create_login_interface($(this));
                 return false;
             });
-        if (l10nEabApi.data.gg_client_id) {
+        if (l10nEabApi.data.oauth_modes.google !== "server" && l10nEabApi.data.gg_client_id) {
             window.eab_google_plus_login_callback = signinCallback;
             (function() {
                 var po = document.createElement('script');
@@ -368,6 +436,7 @@
                 s.parentNode.insertBefore(po, s);
             })();
         }
+        resume_oauth_rsvp();
     });
 
     function signinCallback(authResult) {

@@ -13,6 +13,7 @@ Sprache und aktivierten Erweiterungen variieren.
 - [Darstellung auf der Website](#darstellung-auf-der-website)
 - [Widgets](#widgets)
 - [Zahlungen](#zahlungen)
+- [Social-Login](#social-login)
 - [Erweiterungen](#erweiterungen)
 - [Multisite und Netzwerkfunktionen](#multisite-und-netzwerkfunktionen)
 - [Fehlerbehebung](#fehlerbehebung)
@@ -185,10 +186,24 @@ als vertikale Tagesliste dargestellt.
 
 ## Zahlungen
 
-Zahlungen sind optional. Für PayPal müssen Zahlungsannahme, Währung und
-PayPal-Adresse korrekt eingerichtet sein; zum Testen steht ein Sandbox-Modus
-zur Verfügung. Erst nach einem erfolgreichen Test sollte eine produktive
-Zahlungsadresse verwendet werden.
+Zahlungen sind optional. Für den modernen PayPal-Checkout trägst du in
+**Veranstaltungen → Einstellungen → Zahlungseinstellungen** die REST-Client-ID
+und das REST-Client-Secret einer PayPal-App ein. Ist beides gesetzt, erstellt
+PS Events Bestellungen über die PayPal Orders API und bestätigt die Zahlung
+serverseitig nach der Freigabe durch den Käufer. Es wird dafür kein PayPal-
+JavaScript-SDK eingebunden.
+
+Aktiviere für Tests den Sandbox-Modus und verwende die passenden Sandbox-
+Zugangsdaten. Erst nach erfolgreichen Sandbox-Tests solltest du auf Live-
+Zugangsdaten umstellen. Die produktive REST-App und die Sandbox-App haben
+getrennte Zugangsdaten.
+
+Die bisherige PayPal-E-Mail-Adresse und der klassische Formular-/IPN-Weg
+bleiben als Übergangs-Fallback erhalten: Solange nicht beide REST-Zugangsdaten
+gesetzt sind, verwendet PS Events diesen alten Weg. Der Fallback sollte nur
+vorübergehend verwendet werden. Die Felder für Client-Secrets bleiben nach
+dem Speichern leer; ein leeres Feld bedeutet, dass das gespeicherte Secret
+beibehalten wird.
 
 Die optionale Erweiterung **Manuelle Zahlungen** erlaubt Hinweise zu
 Überweisung oder Scheck. Je nach Konfiguration können Kontoinhaber, IBAN,
@@ -196,6 +211,29 @@ optionale Bankdaten und ein Referenzpräfix hinterlegt werden. Ein EPC-QR-Code
 wird nur angezeigt, wenn die Voraussetzungen – unter anderem eine gültige
 IBAN, EUR und ein positiver Preis – erfüllt sind. Solche Zahlungsdaten gehören
 nicht in eine öffentliche Demo- oder Entwicklungsumgebung.
+
+## Social-Login
+
+Facebook- und Google-Logins können unter **Veranstaltungen → Einstellungen →
+API-Einstellungen** konfiguriert werden. Aktiviere zuerst die Option, externe
+Anmeldungen für RSVPs zuzulassen. Hinterlege anschließend die App-ID bzw.
+Client-ID und das zugehörige Secret. Die jeweils benötigte Redirect-URI wird
+direkt in den Einstellungen angezeigt und muss in der Entwicklerkonsole des
+Anbieters exakt eingetragen sein.
+
+Sind ID und Secret vorhanden, verwendet PS Events den serverseitigen OAuth-
+Autorisierungscode-Ablauf. Google wird zusätzlich mit PKCE geschützt; beide
+Anbieter verwenden einen geprüften, einmaligen OAuth-Statuswert. Die
+Anmeldung benötigt dann weder das Facebook- noch das Google-JavaScript-SDK.
+Nach erfolgreicher Anmeldung wird die zuvor gewählte RSVP-Antwort fortgesetzt.
+
+Solange die neuen Zugangsdaten nicht vollständig eingetragen sind, bleibt die
+bisherige Login-Implementierung als Übergangs-Fallback aktiv. Diese alten
+Verfahren und SDKs sind nicht für eine neue Einrichtung gedacht. Die
+Einstellungsfelder für Secrets werden nach dem Speichern nicht erneut
+ausgegeben; ein leeres Feld behält den gespeicherten Wert bei. Verwende für
+produktive Logins eine HTTPS-Seite und schalte nicht benötigte Login-Buttons
+aus.
 
 ## Erweiterungen
 

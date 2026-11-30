@@ -1643,6 +1643,7 @@ require_once EAB_PLUGIN_DIR . 'lib/class_eab_options.php';
 require_once EAB_PLUGIN_DIR . 'lib/class_eab_collection.php';
 require_once EAB_PLUGIN_DIR . 'lib/class_eab_codec.php';
 require_once EAB_PLUGIN_DIR . 'lib/class_eab_event_model.php';
+require_once EAB_PLUGIN_DIR . 'lib/class_eab_paypal_checkout.php';
 require_once EAB_PLUGIN_DIR . 'lib/class_eab_template.php';
 require_once EAB_PLUGIN_DIR . 'lib/class_eab_api.php';
 require_once EAB_PLUGIN_DIR . 'lib/class-eab-taxonomies.php';

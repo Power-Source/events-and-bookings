@@ -43,9 +43,9 @@
 					</div>
 
 					<div class="eab-settings-settings_item">
-						<label for="psource_event-accept_api_logins" id="psource_event_label-accept_api_logins"><?php _e('Erlaube Facebook und Twitter Login?', eab_domain() ); ?></label>
+						<label for="psource_event-accept_api_logins" id="psource_event_label-accept_api_logins"><?php _e('Erlaube Facebook-, Google- und Twitter-Login?', eab_domain() ); ?></label>
 						<input type="checkbox" size="20" id="psource_event-accept_api_logins" name="event_default[accept_api_logins]" value="1" <?php print ($this->_data->get_option('accept_api_logins') == 1)?'checked="checked"':''; ?> />
-						<span><?php echo $tips->add_tip(__('Aktiviere dieses Kontrollkästchen, damit Gäste mit ihrem Facebook- oder Twitter-Konto zu einer Veranstaltung antworten können. (Wenn diese Funktion nicht aktiviert ist, benötigen Gäste ein WordPress-Konto für RSVPs).', eab_domain() )); ?></span>
+						<span><?php echo $tips->add_tip(__('Aktiviere dieses Kontrollkästchen, damit Gäste mit ihrem Facebook-, Google- oder Twitter-Konto auf Veranstaltungen antworten können. Ohne diese Funktion benötigen Gäste ein WordPress-Konto für RSVPs.', eab_domain() )); ?></span>
 					</div>
 
 					<div class="eab-settings-settings_item">
@@ -117,6 +117,19 @@
 						<label for="psource_event-paypal_email" id="psource_event_label-paypal_email"><?php _e('PayPal E-Mail Addresse', eab_domain() ); ?></label>
 						<input type="text" size="20" id="psource_event-paypal_email" name="event_default[paypal_email]" value="<?php print $this->_data->get_option('paypal_email'); ?>" />
 						<span><?php echo $tips->add_tip(__('Füge die primäre E-Mail-Adresse des PayPal-Kontos hinzu, mit dem Du die Zahlung für Deine Veranstaltungen einziehen möchtest.', eab_domain() )); ?></span>
+					</div>
+
+					<div class="eab-settings-settings_item">
+						<label for="psource_event-paypal_client_id"><?php _e('PayPal REST Client-ID', eab_domain() ); ?></label>
+						<input type="text" size="40" id="psource_event-paypal_client_id" name="event_default[paypal_client_id]" value="<?php echo esc_attr($this->_data->get_option('paypal_client_id')); ?>" autocomplete="off" />
+						<span><?php echo $tips->add_tip(__('Client-ID aus einer PayPal-REST-App im PayPal Developer Dashboard. Zusammen mit dem Secret aktiviert sie den serverseitigen PayPal-Checkout.', eab_domain() )); ?></span>
+					</div>
+
+					<div class="eab-settings-settings_item">
+						<label for="psource_event-paypal_client_secret"><?php _e('PayPal REST Client-Secret', eab_domain() ); ?></label>
+						<input type="password" size="40" id="psource_event-paypal_client_secret" name="event_default[paypal_client_secret]" value="" autocomplete="new-password" />
+						<span><?php echo $tips->add_tip(__('Wird nur serverseitig für PayPal Orders und Captures verwendet. Ein leeres Feld behält das gespeicherte Secret bei.', eab_domain() )); ?></span>
+						<?php if ($this->_data->get_option('paypal_client_secret')) { ?><p><small><?php _e('Client-Secret ist gespeichert.', eab_domain() ); ?></small></p><?php } ?>
 					</div>
 
 					<div class="eab-settings-settings_item">

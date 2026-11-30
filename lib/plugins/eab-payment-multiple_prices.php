@@ -137,7 +137,13 @@ EOJs;
 		$event = new Eab_EventModel($event_id);
 		$price = $event->get_price();
 		if (!is_array($price)) return $form;
+		$booking_id = $event->get_user_booking_id();
+		if (class_exists('Eab_Paypal_Checkout') && Eab_Paypal_Checkout::is_configured()) {
+			$extra_attributes = apply_filters('eab-payment-paypal_tickets-extra_attributes', '', $event_id, $booking_id);
+			return Eab_Paypal_Checkout::render_form($event, $booking_id, $price, $extra_attributes);
+		}
 
+		$content = '';
 		$selection = '<select id="" name="amount">';
 		foreach ($price as $tier) {
 			$selection .= '<option value="' . (float)$tier['fee'] . '">' . 
@@ -163,7 +169,7 @@ EOJs;
 		$content .= '<input type="hidden" name="cmd" value="_xclick" />';
 		
 		// Add multiple tickets
-		$extra_attributes = apply_filters('eab-payment-paypal_tickets-extra_attributes', $extra_attributes, $event->get_id(), $booking_id);
+		$extra_attributes = apply_filters('eab-payment-paypal_tickets-extra_attributes', '', $event->get_id(), $booking_id);
 		$content .= '' .// '<a href="#buy-tickets" class="eab-buy_tickets-trigger" style="display:none">' . __('Buy tickets', 'eab') . '</a>' . 
 			sprintf(
 				//'<p class="eab-buy_tickets-target">' . __('I want to buy %s ticket(s)', 'eab') . '</p>', 

@@ -1,9 +1,3 @@
-#ui-datepicker-div {
-	display: none;
-	z-index: 999 !important;
-	left: 25px !important;
-}
-
 /* ----- Meta boxes setup ----- */
 
 div#eab-events-fpe-meta_info {

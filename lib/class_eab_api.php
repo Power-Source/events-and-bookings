@@ -12,6 +12,10 @@ class Eab_Api {
 	public function initialize () {
 		add_action('wp_ajax_nopriv_eab_get_form', array($this, 'handle_get_form'));
 		add_action('wp_ajax_eab_get_form', array($this, 'handle_get_form'));
+		add_action('admin_post_nopriv_eab_oauth_start', array($this, 'handle_oauth_start'));
+		add_action('admin_post_eab_oauth_start', array($this, 'handle_oauth_start'));
+		add_action('admin_post_nopriv_eab_oauth_callback', array($this, 'handle_oauth_callback'));
+		add_action('admin_post_eab_oauth_callback', array($this, 'handle_oauth_callback'));
 		if ( $this->_data->get_option('accept_api_logins') ) {
 			add_action('wp_ajax_nopriv_eab_facebook_login', array($this, 'handle_facebook_login'));
 
@@ -28,23 +32,309 @@ class Eab_Api {
 			// API avatars
 			add_filter('get_avatar', array($this, 'get_social_api_avatar'), 10, 3);
 
-			// Google
-			if ( !class_exists( 'LightOpenID' ) ) {
-				include_once  EAB_PLUGIN_DIR . 'lib/lightopenid/openid.php';
-			} 
-			$this->openid 			= new LightOpenID;
-
-			$this->openid->identity = 'https://www.google.com/accounts/o8/id';
-			$this->openid->required = array('namePerson/first', 'namePerson/last', 'namePerson/friendly', 'contact/email');
-			if (!empty($_REQUEST['openid_ns'])) {
-				$cache = $this->openid->getAttributes();
-				if (isset($cache['namePerson/first']) || isset($cache['namePerson/last']) || isset($cache['contact/email'])) {
-					$_SESSION['wdcp_google_user_cache'] = $cache;
+			// Keep the old OpenID handler available only while its fallback is needed.
+			if (!$this->_uses_server_oauth('google')) {
+				if ( !class_exists( 'LightOpenID' ) ) {
+					include_once EAB_PLUGIN_DIR . 'lib/lightopenid/openid.php';
 				}
+				$this->openid = new LightOpenID;
+				$this->openid->identity = 'https://www.google.com/accounts/o8/id';
+				$this->openid->required = array('namePerson/first', 'namePerson/last', 'namePerson/friendly', 'contact/email');
+				if (!empty($_REQUEST['openid_ns'])) {
+					$cache = $this->openid->getAttributes();
+					if (isset($cache['namePerson/first']) || isset($cache['namePerson/last']) || isset($cache['contact/email'])) {
+						$_SESSION['wdcp_google_user_cache'] = $cache;
+					}
+				}
+				$this->_google_user_cache = isset($_SESSION['wdcp_google_user_cache']) ? $_SESSION['wdcp_google_user_cache'] : false;
 			}
-			$this->_google_user_cache = isset($_SESSION['wdcp_google_user_cache']) ? $_SESSION['wdcp_google_user_cache'] : false;
 
 		}
+	}
+
+	private function _oauth_credentials ($provider) {
+		if ('google' === $provider) {
+			return array(
+				'client_id' => $this->_data->get_option('google-client_id'),
+				'client_secret' => $this->_data->get_option('google-client_secret'),
+			);
+		}
+		if ('facebook' === $provider) {
+			return array(
+				'client_id' => $this->_data->get_option('facebook-app_id'),
+				'client_secret' => $this->_data->get_option('facebook-app_secret'),
+			);
+		}
+		return array();
+	}
+
+	private function _uses_server_oauth ($provider) {
+		$credentials = $this->_oauth_credentials($provider);
+		return !empty($credentials['client_id']) && !empty($credentials['client_secret']);
+	}
+
+	private function _oauth_redirect_uri ($provider) {
+		return add_query_arg(
+			array('action' => 'eab_oauth_callback', 'provider' => $provider),
+			admin_url('admin-post.php')
+		);
+	}
+
+	private function _is_valid_oauth_state ($state, $cookie_state) {
+		return is_string($state) && is_string($cookie_state) &&
+			(bool)preg_match('/^[a-f0-9]{64}$/', $state) &&
+			hash_equals($cookie_state, $state);
+	}
+
+	public function handle_oauth_start () {
+		if (!$this->_data->get_option('accept_api_logins')) {
+			wp_die(esc_html__('Social-Logins sind deaktiviert.', 'eab'));
+		}
+
+		$provider_value = isset($_GET['provider']) ? wp_unslash($_GET['provider']) : '';
+		$provider = is_string($provider_value) ? sanitize_key($provider_value) : '';
+		if (!in_array($provider, array('google', 'facebook'), true) || !$this->_uses_server_oauth($provider)) {
+			wp_die(esc_html__('Diese Social-Anmeldung ist nicht konfiguriert.', 'eab'));
+		}
+
+		$return_url = isset($_GET['return_to']) && is_string($_GET['return_to']) ? wp_unslash($_GET['return_to']) : home_url('/');
+		$return_url = wp_validate_redirect($return_url, home_url('/'));
+		$event_id = isset($_GET['event_id']) && is_scalar($_GET['event_id']) ? absint($_GET['event_id']) : 0;
+		$rsvp_status_value = isset($_GET['rsvp_status']) ? wp_unslash($_GET['rsvp_status']) : '';
+		$rsvp_status = is_string($rsvp_status_value) ? sanitize_key($rsvp_status_value) : '';
+		if (!in_array($rsvp_status, array('yes', 'maybe', 'no'), true)) {
+			$rsvp_status = '';
+		}
+		if ($event_id && Eab_EventModel::POST_TYPE !== get_post_type($event_id)) {
+			$event_id = 0;
+			$rsvp_status = '';
+		}
+
+		$state = bin2hex(random_bytes(32));
+		$verifier = 'google' === $provider ? bin2hex(random_bytes(32)) : '';
+		$stored = set_transient('eab_oauth_' . $state, array(
+			'provider' => $provider,
+			'return_url' => $return_url,
+			'event_id' => $event_id,
+			'rsvp_status' => $rsvp_status,
+			'verifier' => $verifier,
+		), 600);
+		if (!$stored) {
+			wp_die(esc_html__('Der Anmeldevorgang konnte nicht sicher vorbereitet werden. Bitte versuche es erneut.', 'eab'));
+		}
+
+		$cookie_path = defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/';
+		$cookie_name = 'eab_oauth_state_' . $provider . '_' . $state;
+		if (!setcookie($cookie_name, $state, array(
+			'expires' => time() + 600,
+			'path' => $cookie_path,
+			'secure' => is_ssl(),
+			'httponly' => true,
+			'samesite' => 'Lax',
+		))) {
+			delete_transient('eab_oauth_' . $state);
+			wp_die(esc_html__('Der Anmeldevorgang konnte nicht sicher vorbereitet werden. Bitte versuche es erneut.', 'eab'));
+		}
+
+		$credentials = $this->_oauth_credentials($provider);
+		$redirect_uri = $this->_oauth_redirect_uri($provider);
+		if ('google' === $provider) {
+			$challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+			$authorize_url = add_query_arg(array(
+				'client_id' => $credentials['client_id'],
+				'redirect_uri' => $redirect_uri,
+				'response_type' => 'code',
+				'scope' => 'openid email profile',
+				'state' => $state,
+				'code_challenge' => $challenge,
+				'code_challenge_method' => 'S256',
+			), 'https://accounts.google.com/o/oauth2/v2/auth');
+		} else {
+			$authorize_url = add_query_arg(array(
+				'client_id' => $credentials['client_id'],
+				'redirect_uri' => $redirect_uri,
+				'response_type' => 'code',
+				'scope' => 'email,public_profile',
+				'state' => $state,
+			), 'https://www.facebook.com/v27.0/dialog/oauth');
+		}
+
+		wp_redirect($authorize_url);
+		exit;
+	}
+
+	public function handle_oauth_callback () {
+		$provider_value = isset($_GET['provider']) ? wp_unslash($_GET['provider']) : '';
+		$provider = is_string($provider_value) ? sanitize_key($provider_value) : '';
+		if (!in_array($provider, array('google', 'facebook'), true)) {
+			wp_die(esc_html__('Ungültiger Social-Login-Anbieter.', 'eab'));
+		}
+
+		$state_value = isset($_GET['state']) ? wp_unslash($_GET['state']) : '';
+		$state = is_string($state_value) ? sanitize_text_field($state_value) : '';
+		if (!preg_match('/^[a-f0-9]{64}$/', $state)) {
+			wp_die(esc_html__('Die Social-Anmeldung konnte nicht verifiziert werden. Bitte versuche es erneut.', 'eab'));
+		}
+		$cookie_name = 'eab_oauth_state_' . $provider . '_' . $state;
+		$cookie_state_value = isset($_COOKIE[$cookie_name]) ? wp_unslash($_COOKIE[$cookie_name]) : '';
+		$cookie_state = is_string($cookie_state_value) ? sanitize_text_field($cookie_state_value) : '';
+		$cookie_path = defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/';
+		setcookie($cookie_name, '', array(
+			'expires' => time() - 3600,
+			'path' => $cookie_path,
+			'secure' => is_ssl(),
+			'httponly' => true,
+			'samesite' => 'Lax',
+		));
+		if (!$this->_is_valid_oauth_state($state, $cookie_state)) {
+			wp_die(esc_html__('Die Social-Anmeldung konnte nicht verifiziert werden. Bitte versuche es erneut.', 'eab'));
+		}
+
+		$state_key = 'eab_oauth_' . $state;
+		$state_data = get_transient($state_key);
+		delete_transient($state_key);
+		if (!is_array($state_data) || empty($state_data['provider']) || $state_data['provider'] !== $provider ||
+			empty($state_data['return_url']) || !is_string($state_data['return_url'])) {
+			wp_die(esc_html__('Die Social-Anmeldesitzung ist abgelaufen. Bitte versuche es erneut.', 'eab'));
+		}
+
+		$return_url = wp_validate_redirect($state_data['return_url'], home_url('/'));
+		$code_value = isset($_GET['code']) ? wp_unslash($_GET['code']) : '';
+		if (!empty($_GET['error']) || !is_string($code_value) || '' === $code_value) {
+			$this->_finish_oauth_redirect($return_url, false);
+		}
+
+		$credentials = $this->_oauth_credentials($provider);
+		if (empty($credentials['client_id']) || empty($credentials['client_secret'])) {
+			$this->_finish_oauth_redirect($return_url, false);
+		}
+
+		$redirect_uri = $this->_oauth_redirect_uri($provider);
+		$code = sanitize_text_field($code_value);
+		if ('google' === $provider) {
+			if (empty($state_data['verifier']) || !is_string($state_data['verifier'])) {
+				$this->_finish_oauth_redirect($return_url, false);
+			}
+			$token_response = wp_remote_post('https://oauth2.googleapis.com/token', array(
+				'timeout' => 15,
+				'headers' => array('Content-Type' => 'application/x-www-form-urlencoded'),
+				'body' => array(
+					'client_id' => $credentials['client_id'],
+					'client_secret' => $credentials['client_secret'],
+					'code' => $code,
+					'code_verifier' => $state_data['verifier'],
+					'grant_type' => 'authorization_code',
+					'redirect_uri' => $redirect_uri,
+				),
+			));
+			if (is_wp_error($token_response) || 200 !== wp_remote_retrieve_response_code($token_response)) {
+				$this->_finish_oauth_redirect($return_url, false);
+			}
+			$token_data = json_decode(wp_remote_retrieve_body($token_response), true);
+			if (empty($token_data['access_token']) || !is_string($token_data['access_token'])) {
+				$this->_finish_oauth_redirect($return_url, false);
+			}
+			$profile_response = wp_remote_get('https://openidconnect.googleapis.com/v1/userinfo', array(
+				'timeout' => 15,
+				'headers' => array('Authorization' => 'Bearer ' . $token_data['access_token']),
+			));
+			if (is_wp_error($profile_response) || 200 !== wp_remote_retrieve_response_code($profile_response)) {
+				$this->_finish_oauth_redirect($return_url, false);
+			}
+			$profile = json_decode(wp_remote_retrieve_body($profile_response), true);
+			if (empty($profile['email_verified'])) {
+				$this->_finish_oauth_redirect($return_url, false);
+			}
+		} else {
+			$token_url = add_query_arg(array(
+				'client_id' => $credentials['client_id'],
+				'client_secret' => $credentials['client_secret'],
+				'code' => $code,
+				'redirect_uri' => $redirect_uri,
+			), 'https://graph.facebook.com/v27.0/oauth/access_token');
+			$token_response = wp_remote_get($token_url, array('timeout' => 15));
+			if (is_wp_error($token_response) || 200 !== wp_remote_retrieve_response_code($token_response)) {
+				$this->_finish_oauth_redirect($return_url, false);
+			}
+			$token_data = json_decode(wp_remote_retrieve_body($token_response), true);
+			if (empty($token_data['access_token']) || !is_string($token_data['access_token'])) {
+				$this->_finish_oauth_redirect($return_url, false);
+			}
+			$profile_response = wp_remote_get('https://graph.facebook.com/v27.0/me?fields=id,email,first_name,last_name,name', array(
+				'timeout' => 15,
+				'headers' => array('Authorization' => 'Bearer ' . $token_data['access_token']),
+			));
+			if (is_wp_error($profile_response) || 200 !== wp_remote_retrieve_response_code($profile_response)) {
+				$this->_finish_oauth_redirect($return_url, false);
+			}
+			$profile = json_decode(wp_remote_retrieve_body($profile_response), true);
+		}
+
+		if (!$this->_complete_provider_login($provider, $profile)) {
+			$this->_finish_oauth_redirect($return_url, false);
+		}
+		$this->_finish_oauth_redirect($return_url, true, $state_data);
+	}
+
+	private function _complete_provider_login ($provider, $profile) {
+		if (!is_array($profile) || empty($profile['email']) || !is_string($profile['email']) || !is_email($profile['email'])) {
+			return false;
+		}
+		$email = sanitize_email($profile['email']);
+		$user = get_user_by('email', $email);
+		if (!$user) {
+			$first_name = !empty($profile['given_name']) ? $profile['given_name'] : (!empty($profile['first_name']) ? $profile['first_name'] : '');
+			$last_name = !empty($profile['family_name']) ? $profile['family_name'] : (!empty($profile['last_name']) ? $profile['last_name'] : '');
+			$first_name = is_string($first_name) ? sanitize_text_field($first_name) : '';
+			$last_name = is_string($last_name) ? sanitize_text_field($last_name) : '';
+			$name = trim($first_name . ' ' . $last_name);
+			if (!$name && !empty($profile['name']) && is_string($profile['name'])) {
+				$name = $profile['name'];
+			}
+			$email_name = strstr($email, '@', true);
+			$username = sanitize_user($name ? strtolower(str_replace(' ', '_', $name)) : $email_name, true);
+			$base_username = $username ? substr($username, 0, 50) : 'eab_user';
+			$username = $base_username;
+			for ($suffix = 1; username_exists($username); $suffix++) {
+				$username = substr($base_username, 0, 50 - strlen((string)$suffix)) . $suffix;
+			}
+			$user_id = wp_create_user($username, wp_generate_password(32, true, true), $email);
+			if (is_wp_error($user_id)) {
+				return false;
+			}
+			$user = get_userdata($user_id);
+			if ($first_name) {
+				update_user_meta($user_id, 'first_name', $first_name);
+			}
+			if ($last_name) {
+				update_user_meta($user_id, 'last_name', $last_name);
+			}
+		}
+
+		if (!$user || is_wp_error($user)) {
+			return false;
+		}
+		$user_id = (int)$user->ID;
+		if ('facebook' === $provider && !empty($profile['id']) && is_string($profile['id'])) {
+			update_user_meta($user_id, '_eab_fb', array('id' => sanitize_text_field($profile['id'])));
+		}
+		if ('google' === $provider && !empty($profile['sub']) && is_string($profile['sub'])) {
+			update_user_meta($user_id, '_eab_google', sanitize_text_field($profile['sub']));
+		}
+		wp_set_current_user($user_id, $user->user_login);
+		wp_set_auth_cookie($user_id);
+		do_action('wp_login', $user->user_login, $user);
+		return true;
+	}
+
+	private function _finish_oauth_redirect ($return_url, $success, $state_data = array()) {
+		$redirect_args = array('eab_oauth_login' => $success ? 'success' : 'error');
+		if ($success && !empty($state_data['event_id']) && !empty($state_data['rsvp_status'])) {
+			$redirect_args['eab_rsvp_event'] = absint($state_data['event_id']);
+			$redirect_args['eab_rsvp_status'] = sanitize_key($state_data['rsvp_status']);
+		}
+		wp_safe_redirect(add_query_arg($redirect_args, $return_url));
+		exit;
 	}
 
 	public function enqueue_api_scripts () {
@@ -107,14 +397,20 @@ class Eab_Api {
 				'show_google' 			=> $show_google,
 				'show_wordpress' 		=> !$this->_data->get_option('api_login-hide-wordpress'),
 				'gg_client_id' 			=> $this->_data->get_option('google-client_id'),
+				'oauth_start_url'		=> admin_url('admin-post.php'),
+				'oauth_modes'			=> array(
+					'facebook' => $this->_uses_server_oauth('facebook') ? 'server' : 'legacy',
+					'google' => $this->_uses_server_oauth('google') ? 'server' : 'legacy',
+				),
 			),
+			'oauth_login_failed' => __('Anmeldung fehlgeschlagen. Bitte versuche es erneut oder nutze eine andere Anmeldemöglichkeit.', 'eab'),
 			//validation error for worpress popup
 			'wp_missing_username_password' 	=> __( 'Benutzername und Passwort sind erforderlich!', 'eab' ),
 			'wp_username_pass_invalid' 		=> __( 'Ungültiger Benutzername oder Passwort!', 'eab' ),
 			'wp_missing_user_email' 		=> __( 'Benutzername und E-Mail sind erforderlich!', 'eab' ),
 			'wp_signup_error' 				=> __( 'Deine E-Mail/Dein Benutzername ist bereits vergeben oder Deine E-Mail ist ungültig!', 'eab' ),
 		)));
-		if (!$this->_data->get_option('facebook-no_init')) {
+		if ($show_facebook && !$this->_uses_server_oauth('facebook') && !$this->_data->get_option('facebook-no_init')) {
 			if (defined('EAB_INTERNAL_FLAG__FB_INIT_ADDED')) return false;
 			/*add_action('wp_footer', create_function('', "echo '" .*/
 			add_action('wp_footer', function() { 'echo'  .
@@ -179,11 +475,12 @@ class Eab_Api {
 		$resp = array(
 			"status" => 0,
 		);
+		if ($this->_uses_server_oauth('facebook')) die(json_encode($resp));
 		$fb_uid = @$_POST['user_id'];
 		$token = @$_POST['token'];
 		if (!$token) die(json_encode($resp));
 
-		$result = wp_remote_get( 'https://graph.facebook.com/me?fields=email,name,first_name,last_name&oauth_token=' . $token, array('sslverify' => false) );
+		$result = wp_remote_get( 'https://graph.facebook.com/me?fields=email,name,first_name,last_name&oauth_token=' . rawurlencode($token) );
 		if (200 != $result['response']['code']) die(json_encode($resp)); // Couldn't fetch info
 
 		$data = json_decode($result['body']);
@@ -358,6 +655,9 @@ class Eab_Api {
 	 */
 	function handle_get_google_auth_url () {
 		header("Content-type: application/json");
+		if ($this->_uses_server_oauth('google')) {
+			die(json_encode(array('status' => 0)));
+		}
 
 		$this->openid->returnUrl = $_POST['url'];
 
@@ -375,6 +675,7 @@ class Eab_Api {
 		$resp = array(
 			"status" => 0,
 		);
+		if ($this->_uses_server_oauth('google')) die(json_encode($resp));
 
 		$cache = $this->openid->getAttributes();
 
@@ -424,6 +725,7 @@ class Eab_Api {
 		$resp = array(
 			"status" => 0,
 		);
+		if ($this->_uses_server_oauth('google')) die(json_encode($resp));
 		$client_id = $this->_data->get_option('google-client_id');
 		if (empty($client_id)) die(json_encode($resp)); // Yeah, we're not equipped to deal with this
 
@@ -433,7 +735,6 @@ class Eab_Api {
 
 		// Start verifying
 		$page = wp_remote_get('https://www.googleapis.com/userinfo/v2/me', array(
-			'sslverify' => false,
 			'timeout' => 5,
 			'headers' => array(
 				'Authorization' => sprintf('Bearer %s', $token),
@@ -586,18 +887,24 @@ class Eab_Api {
 	}
 
 	public function save_settings ($options) {
-		$options['facebook-app_id'] = $_POST['event_default']['facebook-app_id'];
-		$options['facebook-no_init'] = $_POST['event_default']['facebook-no_init'];
+		$submitted = isset($_POST['event_default']) && is_array($_POST['event_default'])
+			? wp_unslash($_POST['event_default'])
+			: array();
+		$options['facebook-app_id'] = isset($submitted['facebook-app_id']) && is_string($submitted['facebook-app_id']) ? sanitize_text_field($submitted['facebook-app_id']) : '';
+		$options['facebook-no_init'] = !empty($submitted['facebook-no_init']);
+		$options['twitter-app_id'] = isset($submitted['twitter-app_id']) && is_string($submitted['twitter-app_id']) ? sanitize_text_field($submitted['twitter-app_id']) : '';
+		$options['google-client_id'] = isset($submitted['google-client_id']) && is_string($submitted['google-client_id']) ? sanitize_text_field($submitted['google-client_id']) : '';
 
-		$options['twitter-app_id'] = $_POST['event_default']['twitter-app_id'];
-		$options['twitter-app_secret'] = $_POST['event_default']['twitter-app_secret'];
+		foreach (array('facebook-app_secret', 'google-client_secret', 'twitter-app_secret') as $secret_key) {
+			if (isset($submitted[$secret_key]) && is_string($submitted[$secret_key]) && '' !== trim($submitted[$secret_key])) {
+				$options[$secret_key] = sanitize_text_field($submitted[$secret_key]);
+			}
+		}
 
-		$options['google-client_id'] = $_POST['event_default']['google-client_id'];
-
-		$options['api_login-hide-facebook'] = !empty($_POST['event_default']['api_login-hide-facebook']);
-		$options['api_login-hide-twitter'] = !empty($_POST['event_default']['api_login-hide-twitter']);
-		$options['api_login-hide-google'] = !empty($_POST['event_default']['api_login-hide-google']);
-		$options['api_login-hide-wordpress'] = !empty($_POST['event_default']['api_login-hide-wordpress']);
+		$options['api_login-hide-facebook'] = !empty($submitted['api_login-hide-facebook']);
+		$options['api_login-hide-twitter'] = !empty($submitted['api_login-hide-twitter']);
+		$options['api_login-hide-google'] = !empty($submitted['api_login-hide-google']);
+		$options['api_login-hide-wordpress'] = !empty($submitted['api_login-hide-wordpress']);
 
 		return $options;
 	}
@@ -615,6 +922,14 @@ class Eab_Api {
 				</div>
 
 				<div class="eab-settings-settings_item">
+				    <label for="psource_event-facebook-app_secret"><?php _e('Facebook App Secret (serverseitiges OAuth)', 'eab'); ?></label>
+					<input type="password" id="psource_event-facebook-app_secret" name="event_default[facebook-app_secret]" value="" autocomplete="new-password" />
+					<span><?php echo $tips->add_tip(__('Wird nur serverseitig für den OAuth-Codeaustausch verwendet. Ein leeres Feld behält das gespeicherte Secret bei. Sobald ID und Secret gesetzt sind, wird kein Facebook-JavaScript-SDK für die Anmeldung geladen.', 'eab')); ?></span>
+					<p><small><?php _e('Redirect-URI für die Facebook-App:', 'eab'); ?> <code><?php echo esc_html($this->_oauth_redirect_uri('facebook')); ?></code></small></p>
+					<?php if ($this->_data->get_option('facebook-app_secret')) { ?><p><small><?php _e('App Secret ist gespeichert.', 'eab'); ?></small></p><?php } ?>
+				</div>
+
+				<div class="eab-settings-settings_item">
 				    <label for="psource_event-facebook-no_init" id="psource_event_label-facebook-no_init"><?php _e('Meine Seiten laden bereits Skripte von Facebook', 'eab'); ?></label>
 				    <input type="hidden" name="event_default[facebook-no_init]" value="" />
 					<input type="checkbox" id="psource_event-facebook-no_init" name="event_default[facebook-no_init]" <?php print ($this->_data->get_option('facebook-no_init') ? "checked='checked'" : ''); ?> value="1" />
@@ -629,17 +944,23 @@ class Eab_Api {
 
 				<div class="eab-settings-settings_item">
 				    <label for="psource_event-twitter-app_secret" id="psource_event_label-twitter-app_secret"><?php _e('Twitter Consumer Secret', 'eab'); ?></label>
-					<input type="password" id="psource_event-twitter-app_secret" name="event_default[twitter-app_secret]" value="<?php echo esc_attr($this->_data->get_option('twitter-app_secret')); ?>" />
-					<span><?php echo $tips->add_tip(__('Gib hier Dein Twitter App-Geheimnis ein.', 'eab')); ?></span>
+					<input type="password" id="psource_event-twitter-app_secret" name="event_default[twitter-app_secret]" value="" autocomplete="new-password" />
+					<span><?php echo $tips->add_tip(__('Gib hier Dein Twitter App-Geheimnis ein. Ein leeres Feld behält das gespeicherte Secret bei.', 'eab')); ?></span>
+					<?php if ($this->_data->get_option('twitter-app_secret')) { ?><p><small><?php _e('Consumer Secret ist gespeichert.', 'eab'); ?></small></p><?php } ?>
 				</div>
 				
 				<div class="eab-settings-settings_item">
 				    <label for="psource_event-google-client_id" id="psource_event_label-google-client_id"><?php _e('Google Client ID', 'eab'); ?></label>
 					<input type="text" id="psource_event-google-client_id" name="event_default[google-client_id]" value="<?php echo esc_attr($this->_data->get_option('google-client_id')); ?>" />
-					<span><?php echo $tips->add_tip(sprintf(__('Gib hier Deine Google App Client-ID ein. Wenn Du noch keine Google App hast, musst Du eine <a target="_blank" href="%s">hier</a> erstellen', 'eab'), 'https://console.developers.google.com/')); ?></span>
-					<span>
-						<small><?php _e('Wenn Du dieses Feld leer lässt, wird Google Auth auf die alte OpenID zurückgesetzt.', 'eab'); ?></small>
-					</span>
+					<span><?php echo $tips->add_tip(sprintf(__('Gib hier Deine Google App Client-ID ein. Wenn Du noch keine Google App hast, musst Du eine <a target="_blank" href="%s">hier</a> erstellen', 'eab'), 'https://console.cloud.google.com/apis/credentials')); ?></span>
+				</div>
+
+				<div class="eab-settings-settings_item">
+				    <label for="psource_event-google-client_secret"><?php _e('Google Client Secret (serverseitiges OAuth)', 'eab'); ?></label>
+					<input type="password" id="psource_event-google-client_secret" name="event_default[google-client_secret]" value="" autocomplete="new-password" />
+					<span><?php echo $tips->add_tip(__('Wird nur serverseitig für den OAuth-Codeaustausch verwendet. Ein leeres Feld behält das gespeicherte Secret bei. Sobald Client-ID und Secret gesetzt sind, wird kein Google-JavaScript-SDK für die Anmeldung geladen.', 'eab')); ?></span>
+					<p><small><?php _e('Autorisierte Redirect-URI für die Google-App:', 'eab'); ?> <code><?php echo esc_html($this->_oauth_redirect_uri('google')); ?></code></small></p>
+					<?php if ($this->_data->get_option('google-client_secret')) { ?><p><small><?php _e('Client Secret ist gespeichert.', 'eab'); ?></small></p><?php } ?>
 				</div>
 
 				<div class="eab-settings-settings_item">

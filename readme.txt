@@ -87,6 +87,12 @@ Begeistere die Teilnehmer für Deine Veranstaltung. Verbreite das Wort mit autom
 * Barrierefreiheit: Kalender-Markup, Tastaturfokus und responsive Darstellung wurden verbessert. Termine am selben Tag erscheinen chronologisch nach Startzeit.
 * Fix: Kalender-Stylesheets werden in Archiv- und Einzelansichten mit der korrekten URL eingebunden.
 * Dokumentation: Das Handbuch beschreibt die Widget-Optionen und die Multisite-Indexer-Einrichtung mit dem Beitragstyp `psource_event`.
+* Neu: Facebook- und Google-Anmeldungen unterstützen serverseitigen OAuth mit State-Prüfung; Google verwendet PKCE. Bei vollständig eingerichteten Zugangsdaten werden keine Anbieter-JavaScript-SDKs für den Login geladen.
+* Verbesserung: OAuth-Client-Secrets werden in den Einstellungen nicht erneut ausgegeben; ein leeres Secret-Feld behält den gespeicherten Wert bei. Die erforderlichen Redirect-URIs werden angezeigt.
+* Neu: PayPal-REST-Checkout über Orders API mit serverseitiger Bestellerstellung, Capture nach Freigabe und Prüfung von Betrag, Währung und Buchung.
+* Verbesserung: PayPal-REST-Checkout unterstützt Sandbox-Zugangsdaten und Preisstufen; bestehende Formular-/IPN- und Social-Login-Pfade bleiben als Übergangs-Fallback erhalten.
+* Fix: Der PayPal-IPN-Fallback verwendet die aktuellen Verifikationshosts und akzeptiert nur abgeschlossene Zahlungen mit einem passenden Veranstaltungs- oder Preisstufenbetrag.
+* Dokumentation: Das Handbuch beschreibt die Einrichtung der OAuth-Redirect-URIs, Client-Secrets, PayPal-REST-App und Sandbox-Tests.
 
 = 1.0.2 =
 * Fix: Native Datums- und Uhrzeitfelder ersetzen jQuery UI im Veranstaltungseditor.

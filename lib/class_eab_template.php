@@ -53,6 +53,18 @@ class Eab_Template {
 		$new_content .= '<meta itemprop="name" content="' . esc_attr($event->get_title()) . '" />';
 		
 		$new_content .= self::get_error_notice();
+		if (isset($_GET['eab_payment_status'])) {
+			$payment_status = sanitize_key(wp_unslash($_GET['eab_payment_status']));
+			$payment_messages = array(
+				'success' => __('Deine PayPal-Zahlung wurde abgeschlossen.', 'eab'),
+				'cancelled' => __('Der PayPal-Zahlungsvorgang wurde abgebrochen.', 'eab'),
+				'error' => __('Die PayPal-Zahlung konnte nicht bestätigt werden. Bitte versuche es erneut oder wende Dich an die Veranstaltungsorganisation.', 'eab'),
+			);
+			if (isset($payment_messages[$payment_status])) {
+				$payment_class = 'error' === $payment_status ? 'error' : 'success';
+				$new_content .= '<div id="eab-payment-notice" class="message ' . esc_attr($payment_class) . '">' . esc_html($payment_messages[$payment_status]) . '</div>';
+			}
+		}
 		
 		// Added by Hakan
 		$show_pay_note = $event->is_premium() && $event->user_is_coming() && !$event->user_paid();
@@ -399,7 +411,11 @@ class Eab_Template {
 		
 		$content = '';
 		
-		if( trim( $data->get_option('paypal_email') ) != '' ) {
+		if (class_exists('Eab_Paypal_Checkout') && Eab_Paypal_Checkout::is_configured()) {
+			$price = $event->get_price();
+			$extra_attributes = apply_filters('eab-payment-paypal_tickets-extra_attributes', '', $event->get_id(), $booking_id);
+			$content .= Eab_Paypal_Checkout::render_form($event, $booking_id, is_array($price) ? $price : false, $extra_attributes);
+		} elseif( trim( $data->get_option('paypal_email') ) != '' ) {
 		
 			$content .= $data->get_option('paypal_sandbox') 
 				? '<form action="https://www.sandbox.paypal.com/cgi-bin/webscr" method="post">'

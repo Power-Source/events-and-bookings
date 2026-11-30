@@ -29,18 +29,18 @@ class Eab_Ajax {
 			$req .= "&$key=$value";
 			$post_values .= " $key : $value\n";
 		}
-		$pay_to_email = $request['receiver_email'];
-		$pay_from_email = $request['payer_email'];
-		$transaction_id = $request['txn_id'];
+		$pay_to_email = isset($request['receiver_email']) && is_scalar($request['receiver_email']) ? $request['receiver_email'] : '';
+		$pay_from_email = isset($request['payer_email']) && is_scalar($request['payer_email']) ? $request['payer_email'] : '';
+		$transaction_id = isset($request['txn_id']) && is_scalar($request['txn_id']) ? sanitize_text_field($request['txn_id']) : '';
 
-		$status = $request['payment_status'];
-		$amount = $request['mc_gross'];
-		$ticket_count = $request['quantity']; // Ticket count is the number of paid for tickets
-		$currency = $request['mc_currency'];
-		$test_ipn = $request['test_ipn'];
-		$event_id = $request['item_number'];
-		$booking_id = (int)$request['booking_id'];
-		$blog_id = (int)$request['blog_id'];
+		$status = isset($request['payment_status']) && is_scalar($request['payment_status']) ? $request['payment_status'] : '';
+		$amount = isset($request['mc_gross']) && is_scalar($request['mc_gross']) ? $request['mc_gross'] : '';
+		$ticket_count = isset($request['quantity']) && is_scalar($request['quantity']) ? absint($request['quantity']) : 0;
+		$currency = isset($request['mc_currency']) && is_scalar($request['mc_currency']) ? $request['mc_currency'] : '';
+		$test_ipn = isset($request['test_ipn']) && is_scalar($request['test_ipn']) ? $request['test_ipn'] : '';
+		$event_id = isset($request['item_number']) && is_scalar($request['item_number']) ? absint($request['item_number']) : 0;
+		$booking_id = isset($request['booking_id']) && is_scalar($request['booking_id']) ? absint($request['booking_id']) : 0;
+		$blog_id = isset($request['blog_id']) && is_scalar($request['blog_id']) ? absint($request['blog_id']) : 0;
 
 		if (is_multisite()) switch_to_blog($blog_id);
 		$eab_options = get_option('psource_event_default');
@@ -49,8 +49,8 @@ class Eab_Ajax {
 		// post back to PayPal system to validate
 		$header .= "POST /cgi-bin/webscr HTTP/1.1\r\n";
 		// Sandbox host: http://stackoverflow.com/questions/17477815/receiving-error-invalid-host-header-from-paypal-ipn
-		if ((int)@$eab_options['paypal_sandbox'] == 1) $header .= "Host: www.sandbox.paypal.com\r\n";
-		else $header .= "Host: www.paypal.com\r\n";
+		if ((int)@$eab_options['paypal_sandbox'] == 1) $header .= "Host: ipnpb.sandbox.paypal.com\r\n";
+		else $header .= "Host: ipnpb.paypal.com\r\n";
 
 		// End host
 		$header .= "Content-Type: application/x-www-form-urlencoded\r\n";
@@ -58,9 +58,9 @@ class Eab_Ajax {
 		$header .= "Content-Length: " . strlen($req) . "\r\n\r\n";
 
 		if ((int)@$eab_options['paypal_sandbox'] == 1) {
-			$fp = fsockopen ('ssl://www.sandbox.paypal.com', 443, $errno, $errstr, 30);
+			$fp = fsockopen ('ssl://ipnpb.sandbox.paypal.com', 443, $errno, $errstr, 30);
 		} else {
-			$fp = fsockopen ('ssl://www.paypal.com', 443, $errno, $errstr, 30);
+			$fp = fsockopen ('ssl://ipnpb.paypal.com', 443, $errno, $errstr, 30);
 		}
 
 		define( 'EAB_PROCESSING_PAYPAL_IPN', true );
@@ -81,24 +81,35 @@ class Eab_Ajax {
 			exit(0);
 		}
 
-		if (@$eab_options['currency'] != $currency) {
+		if (!isset($eab_options['currency']) || $eab_options['currency'] != $currency) {
 			header('HTTP/1.0 400 Bad Request');
 			header('Content-type: text/plain; charset=UTF-8');
 			print 'We were not expecting you. REF: PP1';
 			exit(0);
 		}
 
-		if ($amount != $ticket_count * apply_filters('eab-payment-event_price-for_user', get_post_meta($event_id, 'psource_event_fee', true), $event_id, $booking_obj->user_id)) {
+		if (strcasecmp($status, 'Completed') !== 0 || !$ticket_count || !is_numeric($amount)) {
 			header('HTTP/1.0 400 Bad Request');
 			header('Content-type: text/plain; charset=UTF-8');
 			print 'We were not expecting you. REF: PP2';
 			exit(0);
 		}
 
-		if (!$ticket_count) {
+		$event_price = apply_filters('eab-payment-event_price-for_user', get_post_meta($event_id, 'psource_event_fee', true), $event_id, $booking_obj->user_id);
+		$valid_prices = is_array($event_price) ? $event_price : array($event_price);
+		$valid_amount = false;
+		foreach ($valid_prices as $price_tier) {
+			$unit_price = is_array($price_tier) && isset($price_tier['fee']) ? $price_tier['fee'] : $price_tier;
+			if (is_numeric($unit_price) && (float)$unit_price > 0 &&
+				abs((float)$amount - round((float)$unit_price * $ticket_count, 3)) < 0.0005) {
+				$valid_amount = true;
+				break;
+			}
+		}
+		if (!$valid_amount) {
 			header('HTTP/1.0 400 Bad Request');
 			header('Content-type: text/plain; charset=UTF-8');
-			print 'Cheapskate. REF: PP2';
+			print 'We were not expecting you. REF: PP2';
 			exit(0);
 		}
 
