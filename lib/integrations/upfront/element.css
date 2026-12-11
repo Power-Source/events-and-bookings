@@ -1,0 +1,36 @@
+.upfront-ui .upfront-icon-element.upfront-events-element:before {
+	background: none;
+	font: 24px/24px upfront-builtin-icons;
+	text-align: center;
+	text-transform: none;
+}
+
+.upfront-ui .upfront-icon-element.upfront-events-element-list:before {
+	content: "\73";
+}
+
+.upfront-ui .upfront-icon-element.upfront-events-element-calendar:before {
+	content: "\63";
+}
+
+.upfront-events-content {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.upfront-events-content table {
+	table-layout: fixed;
+	width: 100%;
+}
+
+.upfront-events-preview-list article {
+	background: #f3f6f9;
+	border: 1px solid #dce3eb;
+	border-radius: 6px;
+	margin-bottom: 12px;
+	padding: 12px;
+}
+
+.upfront-events-preview-list h4 {
+	margin: 0 0 8px;
+}

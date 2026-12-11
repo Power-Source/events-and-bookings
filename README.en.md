@@ -2,11 +2,11 @@
 
 [German](README.md) | **English**
 
-[![Version](https://img.shields.io/badge/Version-1.0.3-2271b1?style=flat-square)](readme.txt)
+[![Version](https://img.shields.io/badge/Version-1.0.4-2271b1?style=flat-square)](readme.txt)
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B-777bb4?style=flat-square&logo=php&logoColor=white)
-![WordPress](https://img.shields.io/badge/WordPress-up%20to%207.1.4-21759b?style=flat-square&logo=wordpress&logoColor=white)
-![ClassicPress](https://img.shields.io/badge/ClassicPress-2.7.4-03768e?style=flat-square)
-[![License](https://img.shields.io/badge/License-GPL--2.0--or--later-2ea44f?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
+![WordPress](https://img.shields.io/badge/WordPress-bis%207.1.4-21759b?style=flat-square&logo=wordpress&logoColor=white)
+![ClassicPress](https://img.shields.io/badge/ClassicPress-bis%202.8.0-03768e?style=flat-square)
+[![Lizenz](https://img.shields.io/badge/Lizenz-GPL--2.0--or--later-2ea44f?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
 
 <p align="center">
   <img src="./screenshot.png" width="360" alt="PS Events – calendars, venues, and tickets">
@@ -68,6 +68,25 @@ Under **Events → Settings → Extensions**, you can customize the process:
   supported cases, such as a positive EUR amount and a valid IBAN.
 - **No registration required:** Use the public announcements extension to
   publish events without RSVP.
+
+## Place events with Upfront
+
+When Upfront is active, the **Plugins** tab offers **Event list** and
+**Event calendar** elements. Drag them into your layout and optionally select
+an event category.
+
+Choose the number of upcoming events and the lookahead period for the list.
+Show or hide month navigation for the calendar. Both elements follow the normal
+layout grid. Their previews show event dates without clickable registration
+or payment controls. Events and registrations remain managed by
+PS Events. Existing shortcodes continue to work unchanged.
+
+Under **Appearance**, choose **Default**, **Light**, **Dark**, or your own preset.
+Edit its colors, typography, borders, corners, and preset CSS there. Dedicated
+selectors cover cards, titles, dates, calendar cells, weekdays, entries, hover
+details, and navigation.
+The calendar preview retains the native appearance and hover details while
+disabling link destinations.
 
 ## Your program on your website
 

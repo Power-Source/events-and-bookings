@@ -2,10 +2,10 @@
 
 **Deutsch** | [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/Version-1.0.3-2271b1?style=flat-square)](readme.txt)
+[![Version](https://img.shields.io/badge/Version-1.0.4-2271b1?style=flat-square)](readme.txt)
 ![PHP](https://img.shields.io/badge/PHP-8.0%2B-777bb4?style=flat-square&logo=php&logoColor=white)
 ![WordPress](https://img.shields.io/badge/WordPress-bis%207.1.4-21759b?style=flat-square&logo=wordpress&logoColor=white)
-![ClassicPress](https://img.shields.io/badge/ClassicPress-2.7.4-03768e?style=flat-square)
+![ClassicPress](https://img.shields.io/badge/ClassicPress-bis%202.8.0-03768e?style=flat-square)
 [![Lizenz](https://img.shields.io/badge/Lizenz-GPL--2.0--or--later-2ea44f?style=flat-square)](https://www.gnu.org/licenses/gpl-2.0.html)
 
 <p align="center">
@@ -73,6 +73,25 @@ Ablauf anpassen:
   EUR-Betrag und gültiger IBAN.
 - **Ohne Anmeldung:** Mit der Erweiterung für öffentliche Ankündigungen
   kannst du Veranstaltungen auch ohne RSVP veröffentlichen.
+
+## Veranstaltungen mit Upfront platzieren
+
+Mit aktivem Upfront findest du im Tab **Plugins** die Elemente
+**Veranstaltungsliste** und **Veranstaltungskalender**. Ziehe sie ins Layout
+und wähle bei Bedarf eine Veranstaltungskategorie.
+
+Für die Liste bestimmst du die Anzahl und den Zeitraum der kommenden Termine.
+Beim Monatskalender kannst du die Monatsnavigation ein- oder ausblenden.
+Beide Elemente passen ins normale Positionsraster. Die Vorschau zeigt Termine,
+enthält aber keine anklickbaren Anmeldungen oder Zahlungsfunktionen.
+Unter **Darstellung** wählst du ein Preset: **Standard**, **Hell**, **Dunkel**
+oder eine eigene Vorlage. Dort bearbeitest du Farben, Schrift, Rahmen, Ecken
+und das zum Preset gehörende CSS. Gezielte Auswahlbereiche stehen für Karten,
+Titel, Datumsangaben, Kalenderzellen, Wochentage, Einträge, Hover-Infos und
+Navigation bereit. Die Kalender-Vorschau behält die native Darstellung
+und Hover-Details bei; ihre Linkziele bleiben deaktiviert.
+Veranstaltungen und Anmeldungen verwaltest du weiterhin in PS Events.
+Vorhandene Shortcodes bleiben unverändert nutzbar.
 
 ## Dein Programm auf deiner Website
 

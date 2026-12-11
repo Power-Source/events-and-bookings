@@ -5,7 +5,7 @@ Requires at least: 4.9
 Requires CP: 2.7
 Tested up to: 7.1.4
 ClassicPress: 2.7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 Requires PHP: 8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -32,6 +32,12 @@ Du musst nicht mehr mit speziellen Vorlagen oder anderem Müll herumspielen - nu
 Verwende Shortcodes und integrierte Widgets, um Elemente genau dort zu integrieren, wo Du möchtest - Seitenleisten, Seiten, Beiträge - wo immer Du willst.
 
 PS Events enthält Shortcodes, Add-Ons und Widgets für mehr Kontrolle über Layouts.
+
+Mit aktivem Upfront stehen im Tab „Plugins“ Veranstaltungsliste und
+Veranstaltungskalender bereit. Wähle eine Kategorie, lege Anzahl und Zeitraum
+der kommenden Termine fest oder schalte die Monatsnavigation des Kalenders um.
+Die Elemente folgen dem normalen Raster; ihre Vorschau löst keine Anmeldungen
+oder Zahlungen aus. Vorhandene Shortcodes bleiben nutzbar.
 
 =  Ticketverkauf =
 
@@ -77,6 +83,11 @@ Begeistere die Teilnehmer für Deine Veranstaltung. Verbreite das Wort mit autom
 
 
 == ChangeLog ==
+
+= 1.0.4 =
+* Optionale Upfront-Elemente für Veranstaltungsliste und Monatskalender mit lokalen Symbolen und regulärem Raster ergänzt.
+* Native Upfront-Presets mit Standard-, hellem und dunklem Stil, Gestaltungsfeldern und gezielten Preset-CSS-Bereichen für Karten, Titel, Termine, Kalenderzellen, Einträge, Hover-Infos und Navigation.
+* Kategorie, Anzahl, Zeitraum und Monatsnavigation direkt in der Editorleiste einstellbar; Vorschau mit nativen Kalender-Stilen und Hover-Details ohne Linkziele oder Buchungsaktionen sowie rechtzeitig geladene native Frontend-Ressourcen.
 
 = 1.0.3 =
 * Fix: Das Netzwerk-Widget zeigt keine Veranstaltungen mehr an, deren Termine vollständig abgelaufen sind; der Website-Kontext wird auch beim Überspringen eines Eintrags zuverlässig wiederhergestellt.

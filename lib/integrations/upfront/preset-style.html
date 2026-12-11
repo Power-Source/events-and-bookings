@@ -1,0 +1,59 @@
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content {
+	<?php if (!empty($properties['bgcolor'])) { ?>background-color: <?php echo $properties['bgcolor'] ?>;<?php } ?>
+	<?php if (!empty($properties['color'])) { ?>color: <?php echo $properties['color'] ?>;<?php } ?>
+	<?php if (!empty($properties['fontface'])) { ?>font-family: <?php echo $properties['fontface'] ?>;<?php } ?>
+	<?php if (!empty($properties['fontsize'])) { ?>font-size: <?php echo $properties['fontsize'] ?><?php if (!empty($properties['fontsize-unit'])) { ?><?php echo $properties['fontsize-unit'] ?><?php } else { ?>px<?php } ?>;<?php } ?>
+	<?php if (!empty($properties['fontstyle_weight'])) { ?>font-weight: <?php echo $properties['fontstyle_weight'] ?>;<?php } ?>
+	<?php if (!empty($properties['fontstyle_style'])) { ?>font-style: <?php echo $properties['fontstyle_style'] ?>;<?php } ?>
+	<?php if (!empty($properties['lineheight'])) { ?>line-height: <?php echo $properties['lineheight'] ?><?php if (!empty($properties['lineheight-unit'])) { ?><?php echo $properties['lineheight-unit'] ?><?php } ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-event-body,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-event-body p,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-monthly_calendar tbody td > p {
+	<?php if (!empty($properties['color'])) { ?>color: <?php echo $properties['color'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-event,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-monthly_calendar tbody td {
+	<?php if (!empty($properties['bgcolor'])) { ?>background-color: <?php echo $properties['bgcolor'] ?>;<?php } ?>
+	<?php if (!empty($properties['color'])) { ?>color: <?php echo $properties['color'] ?>;<?php } ?>
+	<?php if (!empty($properties['useborder'])) { ?>border: <?php echo $properties['borderwidth'] ?><?php if (!empty($properties['borderwidth-unit'])) { ?><?php echo $properties['borderwidth-unit'] ?><?php } else { ?>px<?php } ?> <?php echo $properties['bordertype'] ?> <?php echo $properties['bordercolor'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-event > h4,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-event > h4 a,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-calendar-title h4,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-calendar-title a {
+	<?php if (!empty($properties['title_color'])) { ?>color: <?php echo $properties['title_color'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .psourceevents-date,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .psourceevents-date span,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .psourceevents-date a {
+	<?php if (!empty($properties['date_color'])) { ?>color: <?php echo $properties['date_color'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-monthly_calendar thead th {
+	<?php if (!empty($properties['weekdays_bg'])) { ?>background-color: <?php echo $properties['weekdays_bg'] ?>;<?php } ?>
+	<?php if (!empty($properties['weekdays_color'])) { ?>color: <?php echo $properties['weekdays_color'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-monthly_calendar td.today {
+	<?php if (!empty($properties['today_bg'])) { ?>background-color: <?php echo $properties['today_bg'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content a.psourceevents-calendar-event {
+	<?php if (!empty($properties['event_bg'])) { ?>background-color: <?php echo $properties['event_bg'] ?>;<?php } ?>
+	<?php if (!empty($properties['event_color'])) { ?>color: <?php echo $properties['event_color'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content a.psourceevents-calendar-event:hover {
+	<?php if (!empty($properties['event_hover_bg'])) { ?>background-color: <?php echo $properties['event_hover_bg'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .eab-event,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content a.psourceevents-calendar-event {
+	<?php if (!empty($properties['useradius'])) { ?>border-radius: <?php echo $properties['borderradius1'] ?>px <?php echo $properties['borderradius2'] ?>px <?php echo $properties['borderradius4'] ?>px <?php echo $properties['borderradius3'] ?>px;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .psourceevents-calendar-event-info {
+	<?php if (!empty($properties['tooltip_bg'])) { ?>background-color: <?php echo $properties['tooltip_bg'] ?>;<?php } ?>
+	<?php if (!empty($properties['tooltip_color'])) { ?>color: <?php echo $properties['tooltip_color'] ?>;<?php } ?>
+}
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .psourceevents-calendar-event-info h4,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .psourceevents-calendar-event-info p,
+#page .<?php echo $properties['id'] ?> .upfront-events-<?php echo $properties['events_kind'] ?>-content .psourceevents-calendar-event-info a {
+	<?php if (!empty($properties['tooltip_color'])) { ?>color: <?php echo $properties['tooltip_color'] ?>;<?php } ?>
+}
+<?php if (!empty($properties['preset_style'])) { ?><?php echo $properties['preset_style'] ?><?php } ?>

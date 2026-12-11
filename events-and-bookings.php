@@ -6,7 +6,7 @@ Description: PS Events bietet Dir ein flexibles System zur Organisation von Part
 Author: PSOURCE
 Text Domain: eab
 Domain Path: languages
-Version: 1.0.3
+Version: 1.0.4
 Requires at least: 5.6
 Requires PHP: 7.4
 Tested up to: 6.6
@@ -28,7 +28,7 @@ class Eab_EventsHub {
 	 * @TODO Update version number for new releases
      * @var	string
      */
-    const CURRENT_VERSION 		= '1.0.3';
+    const CURRENT_VERSION 		= '1.0.4';
 
     /**
      * Translation domain
@@ -1655,6 +1655,10 @@ require_once EAB_PLUGIN_DIR . 'lib/class_eab_network.php';
 Eab_Network::serve();
 require_once EAB_PLUGIN_DIR . 'lib/class_eab_shortcodes.php';
 Eab_Shortcodes::serve();
+add_action( 'upfront-core-initialized', function() {
+	require_once EAB_PLUGIN_DIR . 'lib/integrations/upfront/class-eab-upfront.php';
+	Eab_Upfront::register();
+} );
 require_once EAB_PLUGIN_DIR . 'lib/class_eab_scheduler.php';
 Eab_Scheduler::serve();
 require_once EAB_PLUGIN_DIR . 'lib/class_eab_addon_handler.php';
