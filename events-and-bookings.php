@@ -7,9 +7,6 @@ Author: PSOURCE
 Text Domain: eab
 Domain Path: languages
 Version: 1.0.4
-Requires at least: 5.6
-Requires PHP: 7.4
-Tested up to: 6.6
 Author URI: https://psource.eimen.net
 */
 
